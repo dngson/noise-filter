@@ -82,3 +82,69 @@ def test_enable_after_bypass_returns_to_filtering():
     p = FramePipeline(Halver()); p.enabled = False; p.process(ONES)
     p.enabled = True; p.process(ONES)
     assert p.state is PipelineState.FILTERING
+
+
+class ManualClock:
+    def __init__(self): self.t = 0.0
+    def __call__(self): return self.t
+
+
+class BoomResetFails(Boom):
+    def reset(self): raise RuntimeError("df_create failed")
+
+
+def degrade_by_overrun(d, clk, **kw):
+    p = FramePipeline(d, budget_ms=-1, overrun_limit=2, clock=clk, **kw)  # every frame overruns
+    p.process(ONES); p.process(ONES)
+    assert p.state is PipelineState.DEGRADED
+    return p
+
+
+def test_request_recover_is_noop_when_not_degraded():
+    d = Halver(); p = FramePipeline(d)
+    p.request_recover(); p.process(ONES)
+    assert d.resets == 0 and p.state is PipelineState.FILTERING
+
+
+def test_request_recover_resets_on_the_processing_thread():
+    d = Halver(); p = FramePipeline(d, clock=StepClock([15] * 20 + [2]))
+    for _ in range(20):
+        p.process(ONES)
+    p.request_recover()
+    assert d.resets == 0                      # not on the caller's thread
+    assert np.allclose(p.process(ONES), 0.5)  # reset happens inside process()
+    assert d.resets == 1 and p.state is PipelineState.FILTERING
+
+
+def test_failed_reset_stays_degraded():
+    p = FramePipeline(BoomResetFails())
+    p.process(ONES)
+    p.request_recover()
+    assert np.array_equal(p.process(ONES), ONES)
+    assert p.state is PipelineState.DEGRADED
+
+
+def test_overrun_degrade_auto_recovers_with_backoff():
+    d, clk = Halver(), ManualClock()
+    p = degrade_by_overrun(d, clk, auto_recover_s=10)
+    clk.t = 9.0; p.process(ONES)
+    assert d.resets == 0
+    clk.t = 10.5; p.process(ONES)
+    assert d.resets == 1
+    p.process(ONES)                           # overruns again -> degraded at 10.5
+    assert p.state is PipelineState.DEGRADED
+    clk.t = 25.0; p.process(ONES)
+    assert d.resets == 1                      # second wait is 20 s
+    clk.t = 31.0; p.process(ONES)
+    assert d.resets == 2
+
+
+def test_exception_degrade_does_not_auto_recover():
+    class CountingBoom(Boom):
+        resets = 0
+        def reset(self): self.resets += 1
+    d, clk = CountingBoom(), ManualClock()
+    p = FramePipeline(d, clock=clk, auto_recover_s=10)
+    p.process(ONES)
+    clk.t = 1000.0; p.process(ONES)
+    assert d.resets == 0 and p.state is PipelineState.DEGRADED

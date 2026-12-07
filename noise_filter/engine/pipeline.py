@@ -34,6 +34,7 @@ class FramePipeline:
         budget_ms: float = 10.0,
         overrun_limit: int = 20,
         clock: Callable[[], float] = time.perf_counter,
+        auto_recover_s: float = 10.0,
     ):
         self._denoiser = denoiser
         self._pre = list(pre_stages or [])
@@ -42,6 +43,10 @@ class FramePipeline:
         self._clock = clock
         self._overruns = 0
         self._degraded = False
+        self._recover_requested = False
+        self._auto_base = auto_recover_s
+        self._auto_wait = auto_recover_s
+        self._auto_at: float | None = None   # set only when degraded by overrun
         self.enabled = True
         self.atten_db = 40.0
         self._levels = (LEVEL_FLOOR_DB, LEVEL_FLOOR_DB)
@@ -53,6 +58,8 @@ class FramePipeline:
         return PipelineState.DEGRADED if self._degraded else PipelineState.FILTERING
 
     def process(self, frame: np.ndarray) -> np.ndarray:
+        if self.enabled and self._degraded:
+            self._maybe_recover()
         out = frame
         if self.enabled and not self._degraded:
             t0 = self._clock()
@@ -63,12 +70,15 @@ class FramePipeline:
                 out = np.clip(self._denoiser.process(x, self.atten_db), -1.0, 1.0).astype(np.float32, copy=False)
             except Exception:
                 self._degraded = True
+                self._auto_at = None   # a crash needs the user's "Thử lại", not a timer
                 out = frame
             else:
-                if self._clock() - t0 > self._budget:
+                t1 = self._clock()
+                if t1 - t0 > self._budget:
                     self._overruns += 1
                     if self._overruns >= self._limit:
                         self._degraded = True
+                        self._auto_at = t1 + self._auto_wait
                 else:
                     self._overruns = 0
         self._levels = (_dbfs(frame), _dbfs(out))
@@ -77,10 +87,29 @@ class FramePipeline:
     def levels(self) -> tuple[float, float]:
         return self._levels
 
+    def request_recover(self) -> None:
+        """Thread-safe: ask the processing thread to reset the denoiser before its next frame."""
+        if self._degraded:
+            self._recover_requested = True
+
+    def _maybe_recover(self) -> None:
+        if self._recover_requested:
+            self._recover_requested = False
+            self._auto_wait = self._auto_base
+            self.try_recover()
+        elif self._auto_at is not None and self._clock() >= self._auto_at:
+            self._auto_wait *= 2
+            self.try_recover()
+
     def try_recover(self) -> None:
+        """Reset the denoiser. Call only from the thread that runs process(), or while it is idle."""
+        self._degraded = True   # a failed reset must leave the denoiser unused
         try:
             self._denoiser.reset()
         except Exception:
+            if self._auto_at is not None:
+                self._auto_at = self._clock() + self._auto_wait
             return
         self._overruns = 0
+        self._auto_at = None
         self._degraded = False

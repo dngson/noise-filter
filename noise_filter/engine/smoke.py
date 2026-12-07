@@ -19,7 +19,7 @@ def main(argv: list[str]) -> int:
         for _ in range(int(seconds)):
             time.sleep(1)
             i, o = eng.levels()
-            print(f"{eng.status().name:9} in={i:6.1f} dBFS out={o:6.1f} dBFS mic={eng.current_input()}", flush=True)
+            print(f"{eng.status().name:9} in={i:6.1f} dBFS out={o:6.1f} dBFS mic={eng.current_input()} underruns/trims={eng.ring_stats()}", flush=True)
     finally:
         eng.stop()
     return 0

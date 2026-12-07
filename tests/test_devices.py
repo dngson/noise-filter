@@ -71,3 +71,13 @@ def test_looks_like_speaker(name, exp):
 
 def test_download_url():
     assert CABLE_DOWNLOAD_URL == "https://vb-audio.com/Cable/"
+
+
+def test_refresh_reinitialises_portaudio(monkeypatch):
+    import sounddevice as sd
+    from noise_filter.engine import devices
+    calls = []
+    monkeypatch.setattr(sd, "_terminate", lambda: calls.append("terminate"))
+    monkeypatch.setattr(sd, "_initialize", lambda: calls.append("initialize"))
+    devices.refresh()
+    assert calls == ["terminate", "initialize"]

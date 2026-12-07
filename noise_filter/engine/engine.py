@@ -80,11 +80,14 @@ class FrameRing:
         self._q: deque[np.ndarray] = deque()
         self._lock = threading.Lock()
         self._primed = False
+        self.underruns = 0   # dropouts after audio had started (diagnostics for clock drift)
+        self.trims = 0
 
     def push(self, frame: np.ndarray) -> None:
         with self._lock:
             self._q.append(frame)
             if len(self._q) > MAX_DEPTH:
+                self.trims += 1
                 while len(self._q) > TARGET_DEPTH:
                     self._q.popleft()
 
@@ -98,6 +101,8 @@ class FrameRing:
                 out[:n] = frame[:n]
                 out[n:] = 0
             else:
+                if self._primed:
+                    self.underruns += 1
                 self._primed = False
                 out[:] = 0
 
@@ -123,8 +128,11 @@ class AudioEngine:
                  stream_factory: StreamFactory | None = None, *,
                  query: Callable | None = None, hostapis: Callable | None = None,
                  schedule: Callable[[float, Callable[[], None]], Any] = _default_schedule,
-                 stall_s: float = 1.5):
+                 stall_s: float = 1.5, refresh: Callable[[], None] | None = None):
         self._factory = denoiser_factory
+        if refresh is None:   # injected device lists come with nothing to refresh
+            refresh = dev.refresh if query is None else (lambda: None)
+        self._refresh = refresh
         self._streams = stream_factory or SoundDeviceStreams()
         self._dev_kw = {k: v for k, v in (("query", query), ("hostapis", hostapis)) if v is not None}
         self._schedule = schedule
@@ -215,11 +223,31 @@ class AudioEngine:
                 self._denoiser = None
                 self._ensure_pipeline(force=True)
             elif self._pipeline:
-                self._pipeline.try_recover()
+                self._pipeline.request_recover()   # the worker resets the denoiser, never this thread
             if self._running and self._fault is not None:
                 self._open()
 
+    def refresh_devices(self) -> list[str]:
+        """Re-read the device list (new headsets, VB-Cable just installed) and return the mic names.
+        Streams are closed and reopened around it, so audio skips briefly."""
+        with self._lock:
+            self._close_streams()
+            try:
+                self._refresh()
+            except Exception:
+                pass
+            if self._running:
+                self._open(refresh=False)
+            try:
+                return [d.name for d in dev.list_input_devices(**self._dev_kw)]
+            except Exception:
+                return []
+
     # diagnostics (tests, bench)
+    def ring_stats(self) -> tuple[int, int]:
+        """(underruns, trims) of the cable buffer since start."""
+        return self._cable_ring.underruns, self._cable_ring.trims
+
     def buffered_frames(self) -> int:
         return len(self._cable_ring)
 
@@ -238,13 +266,18 @@ class AudioEngine:
             self._pipeline.enabled = self._enabled
             self._pipeline.atten_db = self._atten
 
-    def _open(self) -> None:
+    def _open(self, refresh: bool = True) -> None:
         self._close_streams()
         self._retry_pending = False
-        cable = dev.find_cable_input(**self._dev_kw)
+        try:
+            if refresh and self._fault is not None:   # the device that failed may have changed
+                self._refresh()
+            cable = dev.find_cable_input(**self._dev_kw)
+            mic = dev.resolve_input(self._want, **self._dev_kw) if cable is not None else None
+        except Exception:
+            return self._fail(self._fault or EngineStatus.NO_MIC)
         if cable is None:
             return self._fail(EngineStatus.NO_CABLE)
-        mic = dev.resolve_input(self._want, **self._dev_kw)
         if mic is None:
             return self._fail(EngineStatus.NO_MIC)
         gen = self._generation
@@ -283,7 +316,10 @@ class AudioEngine:
     def _retry_from_timer(self, gen: int) -> None:
         with self._lock:
             if self._running and gen == self._generation:
-                self._open()
+                try:
+                    self._open()
+                except Exception:
+                    self._fail(self._fault or EngineStatus.NO_MIC)
 
     def _on_finished(self, gen: int, status: EngineStatus) -> None:
         # Runs on PortAudio's thread, possibly while another thread holds self._lock
@@ -345,7 +381,10 @@ class AudioEngine:
             while pending.size >= FRAME:
                 frame, pending = pending[:FRAME], pending[FRAME:]
                 pipeline = self._pipeline
-                out = pipeline.process(np.ascontiguousarray(frame)) if pipeline else frame
+                try:
+                    out = pipeline.process(np.ascontiguousarray(frame)) if pipeline else frame
+                except Exception:   # never let the worker die: a dead worker means a silent cable
+                    out = frame
                 self._cable_ring.push(out)
                 if self._mon is not None:
                     self._mon_ring.push(out)

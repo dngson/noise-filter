@@ -32,7 +32,7 @@ class SettingsWindow:
         ttk.Label(f, text=texts.LABEL_MIC).grid(row=row, column=0, sticky="w", pady=4)
         self.mic = tk.StringVar()
         self.mic_box = ttk.Combobox(f, textvariable=self.mic, state="readonly", width=44,
-                                    postcommand=self._fill_mics)
+                                    postcommand=lambda: self._fill_mics(refresh=True))
         self.mic_box.grid(row=row, column=1, columnspan=2, sticky="ew", pady=4)
         self.mic_box.bind("<<ComboboxSelected>>", lambda e: self._mic_changed())
         row += 1
@@ -117,11 +117,14 @@ class SettingsWindow:
         self.autostart.set(s.autostart)
         self.warning.configure(text=self.app.warning or "")
 
-    def _fill_mics(self) -> None:
-        try:
-            names = [d.name for d in devices.list_input_devices()]
-        except Exception:
-            names = []
+    def _fill_mics(self, refresh: bool = False) -> None:
+        if refresh:   # opening the list: pick up headsets plugged in after launch
+            names = self.app.engine.refresh_devices()
+        else:
+            try:
+                names = [d.name for d in devices.list_input_devices()]
+            except Exception:
+                names = []
         self.mic_box.configure(values=names or [texts.LABEL_NO_MIC_ITEM])
 
     def _mic_changed(self) -> None:

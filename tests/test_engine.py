@@ -212,3 +212,101 @@ def test_stop_closes_all_streams(make):
     assert all(x.closed for x in s.opened) and e.status() is EngineStatus.STOPPED
     sched.fire()  # a late retry after stop must not reopen anything
     assert all(x.closed for x in s.opened)
+
+
+def test_retry_under_no_cable_does_not_reset_a_running_denoiser(make):
+    e, s, _ = make()
+    e.start(None)
+    for _ in range(5):
+        s.push(ONES)
+    s.live("out", "CABLE")[0].on_finished()          # cable endpoint went away; mic still live
+    assert e.status() is EngineStatus.NO_CABLE
+    e.retry()                                         # UI thread
+    assert e._denoiser.resets == 0
+
+
+def test_worker_survives_unexpected_error(make):
+    e, s, _ = make()
+    e.start(None)
+    def broken(frame): raise ValueError("bug")
+    e._pipeline.process = broken
+    for _ in range(10):
+        s.push(ONES)
+    assert np.allclose(pull_until_nonzero(e, s), 1.0)  # passthrough, cable not silent
+
+
+class SwitchableDevices:
+    def __init__(self, devs):
+        self.devs, self.fail, self.refreshes = devs, False, 0
+    def query(self):
+        if self.fail:
+            raise OSError("PortAudio error")
+        return self.devs
+    def refresh(self):
+        self.refreshes += 1
+
+
+def engine_with(devices, streams=None):
+    sched = FakeScheduler()
+    streams = streams or FakeStreams()
+    e = AudioEngine(Halver, streams, query=devices.query, hostapis=lambda: APIS,
+                    schedule=sched, stall_s=30.0, refresh=devices.refresh)
+    return e, streams, sched
+
+
+def test_retry_timer_survives_device_query_error():
+    d = SwitchableDevices([x for x in DEVS if "CABLE" not in x["name"]])
+    e, s, sched = engine_with(d)
+    try:
+        e.start(None)
+        assert e.status() is EngineStatus.NO_CABLE
+        d.fail = True
+        sched.fire()                                  # must not raise, must keep retrying
+        assert sched.pending and e.status() in (EngineStatus.NO_CABLE, EngineStatus.NO_MIC)
+        d.fail, d.devs = False, DEVS
+        sched.fire()
+        assert e.status() is EngineStatus.FILTERING
+    finally:
+        e.stop()
+
+
+def test_reopen_after_fault_refreshes_device_list():
+    d = SwitchableDevices([x for x in DEVS if "CABLE" not in x["name"]])
+    e, s, sched = engine_with(d)
+    try:
+        e.start(None)
+        assert d.refreshes == 0                       # fresh PortAudio at startup
+        d.devs = DEVS                                 # VB-Cable appears
+        sched.fire()
+        assert d.refreshes == 1 and e.status() is EngineStatus.FILTERING
+    finally:
+        e.stop()
+
+
+def test_refresh_devices_reopens_streams():
+    d = SwitchableDevices(DEVS)
+    e, s, _ = engine_with(d)
+    try:
+        e.start(None)
+        first = s.live("in")[0]
+        names = e.refresh_devices()
+        assert d.refreshes == 1 and first.closed and s.live("in")
+        assert names == ["Microphone (Realtek Audio)"]
+        assert e.status() is EngineStatus.FILTERING
+    finally:
+        e.stop()
+
+
+def test_ring_counts_underruns_and_trims(make):
+    e, s, _ = make()
+    e.start(None)
+    for _ in range(3):
+        s.push(ONES)
+    assert wait_for(lambda: e.buffered_frames() == 3)
+    for _ in range(4):
+        s.pull()
+    assert e.ring_stats() == (1, 0)
+    for _ in range(12):
+        s.push(ONES)
+    assert wait_for(lambda: e.processed_frames() == 15)
+    assert e.ring_stats()[1] == 1
