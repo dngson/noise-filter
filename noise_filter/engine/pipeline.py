@@ -23,7 +23,7 @@ def _dbfs(frame: np.ndarray) -> float:
     rms = float(np.sqrt(np.mean(np.square(frame, dtype=np.float64))))
     if rms <= 0.0 or not np.isfinite(rms):
         return LEVEL_FLOOR_DB
-    return max(LEVEL_FLOOR_DB, 20.0 * np.log10(rms))
+    return max(LEVEL_FLOOR_DB, float(20.0 * np.log10(rms)))
 
 
 class FramePipeline:
