@@ -9,6 +9,12 @@ Phiên bản theo dạng `MAJOR.MINOR.PATCH` ([Semantic Versioning](https://semv
 Khi còn `0.x.y`, ứng dụng vẫn đang thử nghiệm (beta).
 Số phiên bản nằm ở một chỗ duy nhất: `noise_filter/__init__.py` (`__version__`). Mỗi bản phát hành có tag git `vMAJOR.MINOR.PATCH`.
 
+## [0.3.0] - 2026-12-07
+
+### Mới
+- Cửa sổ cài đặt được thiết kế lại, gom các mục giống nhau vào từng khung: Trạng thái (kèm nút Thử lại) ở trên cùng; Micro gồm chọn mic và hai thanh "Tiếng vào" / "Sau khi lọc"; Lọc tiếng ồn gồm công tắc và Mức lọc; Nghe thử kèm cảnh báo loa ngay bên dưới; Dùng trong cuộc gọi gồm hướng dẫn chọn CABLE Output hoặc link tải VB-Cable.
+- Mức lọc hiện theo phần trăm (0–100%, tương ứng 10–100 dB như trước). Cài đặt cũ vẫn giữ nguyên.
+
 ## [0.2.2] - 2026-12-07
 
 ### Mới

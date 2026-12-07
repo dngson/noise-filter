@@ -5,8 +5,8 @@
 Làm ra cho nhà ở gần quốc lộ: tiếng **xe tải, máy xúc, tàu thuyền, người rao bán dạo** bị lọc đi, người bên kia chỉ nghe thấy giọng bạn.
 
 <p align="center">
-  <a href="https://github.com/dngson/noise-filter/releases/download/v0.2.2/NoiseFilter.zip">
-    <img src="https://img.shields.io/badge/T%E1%BA%A2I%20V%E1%BB%80-NoiseFilter.zip%20(v0.2.2)-2ea043?style=for-the-badge&logo=windows&logoColor=white" alt="Tải NoiseFilter.zip">
+  <a href="https://github.com/dngson/noise-filter/releases/download/v0.3.0/NoiseFilter.zip">
+    <img src="https://img.shields.io/badge/T%E1%BA%A2I%20V%E1%BB%80-NoiseFilter.zip%20(v0.3.0)-2ea043?style=for-the-badge&logo=windows&logoColor=white" alt="Tải NoiseFilter.zip">
   </a>
   <br>
   <sub>Windows 10/11 64-bit · khoảng 50 MB · cần cài <a href="https://vb-audio.com/Cable/">VB-Cable</a> trước (xem <a href="#31-cài-vb-cable-chỉ-làm-một-lần">bước 3.1</a>) · <a href="https://github.com/dngson/noise-filter/releases">các phiên bản khác</a></sub>
@@ -81,9 +81,9 @@ Số đo thực tế trên Intel Core i7-1165G7: mỗi khung 10 ms âm thanh l�
 
 | Môi trường | Mức lọc đề xuất |
 |---|---|
-| Phòng yên tĩnh, thỉnh thoảng có xe qua | 30–40 (mặc định là 40) |
-| Gần đường lớn, xe tải và máy xúc liên tục | 50–70 |
-| Rất ồn (công trường, máy nổ sát nhà) | 70–100. Nghe thử xem giọng có bị méo không |
+| Phòng yên tĩnh, thỉnh thoảng có xe qua | 20–35% (mặc định là 33%) |
+| Gần đường lớn, xe tải và máy xúc liên tục | 45–65% |
+| Rất ồn (công trường, máy nổ sát nhà) | 65–100%. Nghe thử xem giọng có bị méo không |
 
 - Bật **Khởi động cùng Windows** nếu bạn gọi thường xuyên, để khỏi quên mở app.
 - Kéo dần thanh **Mức lọc** trong lúc dùng *Nghe thử* (đeo tai nghe) để tìm mức vừa đủ sạch mà giọng không méo.
@@ -119,7 +119,7 @@ Kiểm tra: mở **Settings → System → Sound**. Mục *Input* có **CABLE Ou
 
 ### 3.2. Cài Noise Filter
 
-1. **[Bấm vào đây để tải NoiseFilter.zip](https://github.com/dngson/noise-filter/releases/download/v0.2.2/NoiseFilter.zip)**, hoặc chọn phiên bản khác ở trang [Releases](https://github.com/dngson/noise-filter/releases), hoặc nhận từ người gửi cho bạn.
+1. **[Bấm vào đây để tải NoiseFilter.zip](https://github.com/dngson/noise-filter/releases/download/v0.3.0/NoiseFilter.zip)**, hoặc chọn phiên bản khác ở trang [Releases](https://github.com/dngson/noise-filter/releases), hoặc nhận từ người gửi cho bạn.
 2. Giải nén vào một thư mục cố định, ví dụ `D:\Apps\NoiseFilter`. Nếu bật "Khởi động cùng Windows" thì đừng để trong thư mục *Downloads* hay *Temp* rồi xoá đi sau.
 3. Mở thư mục **NoiseFilter** và chạy **`NoiseFilter.exe`**.
 4. Nếu Windows hiện màn hình xanh **"Windows đã bảo vệ máy tính của bạn"** (*Windows protected your PC*), bấm **Thông tin bổ sung** (*More info*) rồi **Vẫn chạy** (*Run anyway*).
@@ -171,15 +171,18 @@ Thao tác với chấm tròn ở khay hệ thống:
 
 ## 6. Cửa sổ cài đặt
 
+Cửa sổ chia thành các khung, từ trên xuống:
+
 | Mục | Ý nghĩa |
 |---|---|
-| **Mic của bạn** | Mic thật cần lọc. Vừa cắm tai nghe mới thì bấm mở danh sách để ứng dụng tìm lại. *Không chọn "CABLE Output" ở đây.* |
-| **Bật lọc tiếng ồn** | Bỏ chọn thì tiếng đi thẳng, không lọc |
-| **Mức lọc** (nhẹ ↔ mạnh) | Mặc định 40. Kéo về **mạnh** nếu vẫn còn ồn; kéo về **nhẹ** nếu giọng bị méo, rè hoặc "như robot" |
-| **Nghe thử (cần tai nghe)** | Nghe lại chính giọng đã lọc của mình. **Chỉ dùng khi đeo tai nghe**: dùng loa sẽ bị hú, nên ứng dụng tự chặn khi phát hiện loa |
-| **Vào / Ra** | Thanh mức âm: **Vào** là mic gốc, **Ra** là sau khi lọc. Khi bạn im lặng mà đường xá ồn, thanh *Vào* nhảy còn thanh *Ra* gần như đứng yên là bộ lọc đang hoạt động tốt |
+| **Trạng thái** (trên cùng) | Chấm màu và chữ, xem mục 7. Khi có lỗi, nút **Thử lại** hiện ngay bên cạnh |
+| **Micro → Mic của bạn** | Mic thật cần lọc. Vừa cắm tai nghe mới thì bấm mở danh sách để ứng dụng tìm lại. *Không chọn "CABLE Output" ở đây.* |
+| **Micro → Tiếng vào / Sau khi lọc** | Thanh mức âm: **Tiếng vào** là mic gốc, **Sau khi lọc** là tiếng gửi đi. Khi bạn im lặng mà đường xá ồn, thanh *Tiếng vào* nhảy còn thanh *Sau khi lọc* gần như đứng yên là bộ lọc đang hoạt động tốt |
+| **Lọc tiếng ồn** (công tắc) | Tắt thì tiếng đi thẳng, không lọc |
+| **Mức lọc** (0–100%) | Mặc định 33%. Kéo về **Mạnh** nếu vẫn còn ồn; kéo về **Nhẹ** nếu giọng bị méo, rè hoặc "như robot" |
+| **Nghe thử** (công tắc) | Nghe lại chính giọng đã lọc của mình. **Chỉ dùng khi đeo tai nghe**: dùng loa sẽ bị hú, nên ứng dụng tự chặn và hiện cảnh báo màu cam ngay bên dưới |
+| **Dùng trong cuộc gọi** | Nhắc chọn mic **CABLE Output** trong ứng dụng gọi. Nếu chưa cài VB-Cable, chỗ này hiện hướng dẫn và link tải |
 | **Khởi động cùng Windows** | Tự chạy khi đăng nhập Windows |
-| **Trạng thái** | Xem mục 7 |
 
 Cài đặt được lưu tự động tại `%APPDATA%\noise-filter\settings.json`.
 
@@ -200,7 +203,7 @@ Cài đặt được lưu tự động tại `%APPDATA%\noise-filter\settings.js
 **Người bên kia không nghe thấy gì**
 - Kiểm tra chấm tròn có đang **xanh lá** không.
 - Trong ứng dụng gọi, mic phải là **CABLE Output**, không phải *CABLE Input*.
-- Trong cửa sổ cài đặt, thanh **Vào** phải nhảy khi bạn nói. Nếu không nhảy, chọn lại **Mic của bạn**.
+- Trong cửa sổ cài đặt, thanh **Tiếng vào** phải nhảy khi bạn nói. Nếu không nhảy, chọn lại **Mic của bạn**.
 - Kiểm tra mic có bị tắt tiếng (mute) trong ứng dụng gọi hay bằng phím trên laptop không.
 
 **Máy mất tiếng sau khi cài VB-Cable**
