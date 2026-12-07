@@ -18,7 +18,7 @@ class SettingsWindow:
     def __init__(self, root: tk.Tk, app):
         self.app = app
         self.win = tk.Toplevel(root)
-        self.win.title(texts.APP_NAME)
+        self.win.title(texts.APP_TITLE)
         self.win.resizable(False, False)
         self.win.protocol("WM_DELETE_WINDOW", self.hide)
         self.win.withdraw()

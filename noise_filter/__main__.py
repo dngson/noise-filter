@@ -12,6 +12,8 @@ def _bench(seconds: float) -> int:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except (AttributeError, ValueError):
         pass
+    from noise_filter import __version__
+    print(f"Noise Filter {__version__}")
     print("Đang đo hiệu năng bộ lọc, vui lòng chờ…", flush=True)
     d = DfNativeDenoiser(dll_path(), model_path())
     try:

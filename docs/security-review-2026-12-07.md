@@ -20,7 +20,7 @@ Noise Filter là ứng dụng desktop chạy dưới quyền người dùng thư
 | 3 | **Thấp** | `settings.json` lồng sâu (`[[[[…`) làm app **crash ngay khi mở, mỗi lần mở**, cho tới khi xoá file | Đã vá |
 | 4 | **Thấp** | `NoiseFilterBench.exe inf` / `1e12` làm bench crash (OverflowError / MemoryError) | Đã vá |
 | 5 | **Thấp (phòng thủ chiều sâu)** | Tạo lối tắt gọi `powershell` theo tên, nên Windows tìm cả thư mục chứa exe trước System32 | Đã vá |
-| 6 | **Thông tin** | Bản zip phát hành không ký số và chưa công bố mã băm SHA-256 | Đã bổ sung mã băm vào trang release |
+| 6 | **Thông tin** | Bản zip phát hành không ký số và chưa công bố mã băm SHA-256 | Công bố mã băm từ bản v0.2.0 |
 | 7 | **Thông tin** | Mutex chống chạy 2 bản (`Local\NoiseFilterSingleInstance`) có thể bị phần mềm khác cùng phiên chiếm trước, làm app không mở được | Chấp nhận rủi ro |
 
 Không tìm thấy lỗi thực thi mã từ xa, leo thang đặc quyền, rò rỉ dữ liệu hay đường gửi âm thanh ra ngoài.
@@ -87,7 +87,7 @@ Các đường dẫn đưa cho PowerShell đã đi qua biến môi trường t�
 
 `NoiseFilter.zip` không có chữ ký số, và `df.dll` là bản nhị phân đã build sẵn được commit vào repo. Nếu ai đó gửi cho người dùng một bản zip đã bị sửa, người dùng không có cách nào kiểm tra.
 
-**Đã làm:** công bố mã băm SHA-256 của zip trong phần ghi chú phát hành.
+**Cách xử lý:** từ bản v0.2.0, mỗi bản phát hành ghi mã băm SHA-256 của zip trong phần ghi chú phát hành. Người dùng kiểm tra bằng lệnh PowerShell `Get-FileHash NoiseFilter.zip`.
 **Đề xuất cho sau:** ký số bằng chứng chỉ code-signing, hoặc ít nhất dùng GitHub artifact attestation. Có thể build `df.dll` trong CI theo công thức ở `spike/RESULT.md` để kiểm chứng được nguồn gốc.
 
 ### #7: Chiếm mutex chống chạy 2 bản (Thông tin, chấp nhận)

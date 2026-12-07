@@ -1,5 +1,6 @@
 LỌC TIẾNG ỒN MIC - HƯỚNG DẪN
 ============================
+(Xem số phiên bản ở tiêu đề cửa sổ cài đặt, hoặc rê chuột lên chấm tròn ở khay.)
 
 Ứng dụng lọc tiếng ồn (xe tải, máy xúc, tàu thuyền, người rao...) khỏi mic
 của bạn, cho mọi ứng dụng gọi: Google Meet, Zoom, Zalo, Messenger, Teams,

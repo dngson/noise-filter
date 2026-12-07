@@ -1,7 +1,9 @@
 """Every Vietnamese string the UI shows."""
+from noise_filter import __version__
 from noise_filter.engine.engine import EngineStatus
 
 APP_NAME = "Lọc tiếng ồn"
+APP_TITLE = f"{APP_NAME} {__version__}"
 
 STATUS_TEXT = {
     EngineStatus.FILTERING: "Đang lọc",

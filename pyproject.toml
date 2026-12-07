@@ -1,6 +1,6 @@
 [project]
 name = "noise-filter"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Real-time mic noise filter (DeepFilterNet) to a VB-Cable virtual mic"
 requires-python = ">=3.12"
 dependencies = [
@@ -23,3 +23,6 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 include = ["noise_filter*"]
+
+[tool.setuptools.dynamic]
+version = {attr = "noise_filter.__version__"}

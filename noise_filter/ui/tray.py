@@ -35,7 +35,7 @@ class Tray:
             pystray.MenuItem(texts.MENU_QUIT, lambda: post(quit)),
         )
         self._icon = pystray.Icon("noise-filter", make_icon(texts.STATUS_COLOUR[EngineStatus.STOPPED]),
-                                  texts.APP_NAME, menu)
+                                  texts.APP_TITLE, menu)
 
     def start(self) -> None:
         self._icon.run_detached()
@@ -48,5 +48,5 @@ class Tray:
             return
         self._status = status
         self._icon.icon = make_icon(texts.STATUS_COLOUR[status])
-        self._icon.title = f"{texts.APP_NAME} – {texts.STATUS_TEXT[status]}"
+        self._icon.title = f"{texts.APP_TITLE} – {texts.STATUS_TEXT[status]}"
         self._icon.update_menu()

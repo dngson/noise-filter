@@ -5,8 +5,8 @@
 Làm ra cho nhà ở gần quốc lộ: tiếng **xe tải, máy xúc, tàu thuyền, người rao bán dạo** bị lọc đi, người bên kia chỉ nghe thấy giọng bạn.
 
 <p align="center">
-  <a href="https://github.com/dngson/noise-filter/releases/download/v0.1.0-beta/NoiseFilter.zip">
-    <img src="https://img.shields.io/badge/T%E1%BA%A2I%20V%E1%BB%80-NoiseFilter.zip%20(v0.1.0--beta)-2ea043?style=for-the-badge&logo=windows&logoColor=white" alt="Tải NoiseFilter.zip">
+  <a href="https://github.com/dngson/noise-filter/releases/download/v0.2.0/NoiseFilter.zip">
+    <img src="https://img.shields.io/badge/T%E1%BA%A2I%20V%E1%BB%80-NoiseFilter.zip%20(v0.2.0)-2ea043?style=for-the-badge&logo=windows&logoColor=white" alt="Tải NoiseFilter.zip">
   </a>
   <br>
   <sub>Windows 10/11 64-bit · khoảng 50 MB · cần cài <a href="https://vb-audio.com/Cable/">VB-Cable</a> trước (xem <a href="#31-cài-vb-cable-chỉ-làm-một-lần">bước 3.1</a>) · <a href="https://github.com/dngson/noise-filter/releases">các phiên bản khác</a></sub>
@@ -17,7 +17,7 @@ Làm ra cho nhà ở gần quốc lộ: tiếng **xe tải, máy xúc, tàu thuy
 - Dùng được với **tai nghe** lẫn **loa/mic laptop**.
 - Nhẹ: chỉ tốn khoảng 1% CPU trên laptop Core i5/i7 đời 11, độ trễ thêm khoảng 40–60 ms (người nghe không nhận ra).
 
-> 🧪 **Đang ở giai đoạn beta**: đã chạy tốt trên máy phát triển nhưng chưa thử rộng rãi. Gặp lỗi gì, hãy báo ở mục [Issues](https://github.com/dngson/noise-filter/issues).
+> 🧪 **Đang ở giai đoạn beta**: đã chạy tốt trên máy phát triển nhưng chưa thử rộng rãi. Gặp lỗi gì, hãy báo ở mục [Issues](https://github.com/dngson/noise-filter/issues). Xem thay đổi giữa các phiên bản trong [CHANGELOG.md](CHANGELOG.md).
 
 > Lưu ý: giọng người khác nói gần mic (ví dụ người rao) vẫn có thể lọt một phần, vì bộ lọc giữ lại mọi giọng người. Tiếng máy móc, xe cộ, gió, quạt… được lọc gần như sạch.
 
@@ -119,7 +119,7 @@ Kiểm tra: mở **Settings → System → Sound**. Mục *Input* có **CABLE Ou
 
 ### 3.2. Cài Noise Filter
 
-1. **[Bấm vào đây để tải NoiseFilter.zip](https://github.com/dngson/noise-filter/releases/download/v0.1.0-beta/NoiseFilter.zip)**, hoặc chọn phiên bản khác ở trang [Releases](https://github.com/dngson/noise-filter/releases), hoặc nhận từ người gửi cho bạn.
+1. **[Bấm vào đây để tải NoiseFilter.zip](https://github.com/dngson/noise-filter/releases/download/v0.2.0/NoiseFilter.zip)**, hoặc chọn phiên bản khác ở trang [Releases](https://github.com/dngson/noise-filter/releases), hoặc nhận từ người gửi cho bạn.
 2. Giải nén vào một thư mục cố định, ví dụ `D:\Apps\NoiseFilter`. Nếu bật "Khởi động cùng Windows" thì đừng để trong thư mục *Downloads* hay *Temp* rồi xoá đi sau.
 3. Mở thư mục **NoiseFilter** và chạy **`NoiseFilter.exe`**.
 4. Nếu Windows hiện màn hình xanh **"Windows đã bảo vệ máy tính của bạn"** (*Windows protected your PC*), bấm **Thông tin bổ sung** (*More info*) rồi **Vẫn chạy** (*Run anyway*).
