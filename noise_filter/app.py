@@ -1,6 +1,7 @@
 """App controller: settings <-> engine, plus the real entry point `run()`."""
 from __future__ import annotations
 
+import os
 import queue
 import sys
 from dataclasses import replace
@@ -53,6 +54,27 @@ class App:
         for fn in list(self.listeners):
             fn()
 
+    def install_shortcuts(self, folders, make=None) -> None:
+        """Start Menu/Desktop shortcuts for this exe; after a move, also re-point autostart."""
+        from noise_filter.ui import shortcuts
+        prev = self.settings.shortcuts_for
+        if os.path.normcase(prev) == os.path.normcase(self._exe):
+            return
+        kwargs = {"make": make} if make else {}
+        made_for = shortcuts.ensure_shortcuts(self._exe, prev, folders, **kwargs)
+        if made_for == prev:
+            return
+        if prev and self.settings.autostart:
+            try:
+                self._autostart.set_enabled(True, self._exe)
+            except OSError:
+                pass
+        self.settings = replace(self.settings, shortcuts_for=made_for)
+        try:
+            save_settings(self.settings, self.path)
+        except OSError:
+            pass
+
     def input_label(self) -> str | None:
         """The mic to show: the open one, else the one the engine would pick (it may not be open yet)."""
         current = self.engine.current_input()
@@ -104,6 +126,12 @@ def run() -> int:
     engine = AudioEngine(lambda: DfNativeDenoiser(dll_path(), model_path()))
     app = App(engine, default_settings_path())
     app.start()
+    if getattr(sys, "frozen", False):   # packaged exe only, never a dev run
+        from noise_filter.ui import shortcuts
+        try:
+            app.install_shortcuts(shortcuts.default_folders())
+        except OSError:
+            pass
 
     root = tk.Tk()
     root.withdraw()

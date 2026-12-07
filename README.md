@@ -125,6 +125,7 @@ Kiểm tra: mở **Settings → System → Sound**. Mục *Input* có **CABLE Ou
 4. Nếu Windows hiện màn hình xanh **"Windows đã bảo vệ máy tính của bạn"** (*Windows protected your PC*), bấm **Thông tin bổ sung** (*More info*) rồi **Vẫn chạy** (*Run anyway*).
    *Ứng dụng không có chữ ký số trả phí nên Windows cảnh báo. Việc này là bình thường và chỉ xảy ra lần đầu.*
 5. Lần chạy đầu, cửa sổ **Lọc tiếng ồn** tự mở ra. Chọn mic của bạn ở ô **Mic của bạn** là xong.
+6. Cũng ở lần chạy đầu, ứng dụng tự tạo lối tắt **Noise Filter** trong **Start Menu** và ngoài **Desktop**. Từ lần sau bạn chỉ cần bấm **Start**, gõ *Noise Filter* rồi Enter, không phải tìm lại thư mục. Nếu chuyển thư mục đi nơi khác, chạy `NoiseFilter.exe` ở chỗ mới một lần là lối tắt tự trỏ lại. Lối tắt đã xoá sẽ không bị tạo lại.
 
 Nội dung thư mục sau khi giải nén:
 
@@ -152,7 +153,7 @@ Trong ứng dụng gọi, đổi **mic (Microphone / Input)** thành **CABLE Out
 
 ## 5. Sử dụng hằng ngày
 
-1. Mở `NoiseFilter.exe`, hoặc bật **Khởi động cùng Windows** để ứng dụng tự chạy.
+1. Mở **Noise Filter** từ Start Menu hoặc Desktop, hoặc bật **Khởi động cùng Windows** để ứng dụng tự chạy.
 2. Một **chấm tròn màu** xuất hiện ở **khay hệ thống** (góc phải dưới, cạnh đồng hồ; có thể nằm trong mũi tên **^**). **Màu xanh lá** nghĩa là đang lọc.
 3. Gọi như bình thường. Người bên kia nghe giọng bạn đã được lọc sạch.
 
@@ -235,7 +236,7 @@ Cài đặt được lưu tự động tại `%APPDATA%\noise-filter\settings.js
 
 1. Chuột phải chấm tròn → **Thoát**.
 2. Nếu đã bật *Khởi động cùng Windows*: mở cài đặt và bỏ chọn trước khi thoát. Hoặc vào **Task Manager → Startup apps** và tắt **NoiseFilter**.
-3. Xoá thư mục NoiseFilter và thư mục `%APPDATA%\noise-filter`.
+3. Xoá thư mục NoiseFilter, thư mục `%APPDATA%\noise-filter`, và lối tắt **Noise Filter** ngoài Desktop và trong `%APPDATA%\Microsoft\Windows\Start Menu\Programs`.
 4. (Tuỳ chọn) Gỡ VB-Cable: chạy lại `VBCABLE_Setup_x64.exe` bằng quyền quản trị, bấm **Remove Driver**, rồi khởi động lại máy.
 
 ## 10. Câu hỏi thường gặp

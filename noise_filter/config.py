@@ -18,6 +18,7 @@ class Settings:
     atten_db: float = 40.0
     monitor: bool = False
     autostart: bool = False
+    shortcuts_for: str = ""   # exe path the Start Menu/Desktop shortcuts point to
 
 
 def default_settings_path() -> Path:
@@ -28,6 +29,8 @@ def default_settings_path() -> Path:
 def _valid_type(name: str, value: object) -> bool:
     if name == "input_device":
         return value is None or isinstance(value, str)
+    if name == "shortcuts_for":
+        return isinstance(value, str)
     if name == "atten_db":
         return isinstance(value, (int, float)) and not isinstance(value, bool)
     return isinstance(value, bool)

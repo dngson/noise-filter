@@ -96,3 +96,21 @@ def test_input_label_is_none_when_no_mic_anywhere(tmp_path):
     app = App(eng, tmp_path / "s.json", output_device=HEADPHONES,
               autostart=FakeAutostart(), exe_path="x.exe", resolve_input=lambda saved: None)
     assert app.input_label() is None
+
+
+def test_install_shortcuts_records_exe_and_skips_next_time(tmp_path):
+    app, _, _ = make(tmp_path)
+    made = []
+    app.install_shortcuts([tmp_path / "desk"], make=lambda link, exe: made.append(exe))
+    assert made == ["x.exe"]
+    assert load_settings(tmp_path / "s.json").shortcuts_for == "x.exe"
+    app2, _, _ = make(tmp_path)
+    app2.install_shortcuts([tmp_path / "desk"], make=lambda link, exe: made.append(exe))
+    assert made == ["x.exe"]
+
+
+def test_moved_exe_repoints_enabled_autostart(tmp_path):
+    save_settings(Settings(autostart=True, shortcuts_for="old.exe"), tmp_path / "s.json")
+    app, _, auto = make(tmp_path)
+    app.install_shortcuts([], make=lambda link, exe: None)
+    assert auto.calls == [True]

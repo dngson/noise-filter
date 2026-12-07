@@ -24,6 +24,10 @@ Lưu ý: giọng người khác nói gần mic (người rao, TV) có thể lọ
    - Giải nén NoiseFilter.zip vào một thư mục cố định, ví dụ D:\Apps\NoiseFilter
      (đừng để trong Downloads rồi xoá đi).
    - Chạy "NoiseFilter.exe".
+   - Lần chạy đầu, ứng dụng tự tạo lối tắt "Noise Filter" ở Start Menu và
+     ngoài Desktop. Từ lần sau chỉ cần bấm Start, gõ "Noise Filter", không
+     phải tìm lại thư mục. (Nếu chuyển thư mục đi chỗ khác, chạy exe ở chỗ
+     mới một lần, lối tắt sẽ tự trỏ lại.)
    - Nếu Windows hiện "Windows đã bảo vệ máy tính của bạn":
      bấm "Thông tin bổ sung" > "Vẫn chạy".
      (Ứng dụng không có chữ ký số nên Windows cảnh báo, đây là bình thường.)
@@ -100,7 +104,8 @@ Lưu ý: giọng người khác nói gần mic (người rao, TV) có thể lọ
 7. TẮT VÀ GỠ CÀI ĐẶT
 --------------------
    - Tắt: chuột phải chấm tròn > Thoát.
-   - Gỡ: bỏ chọn "Khởi động cùng Windows" > Thoát > xoá thư mục NoiseFilter
-     và thư mục %APPDATA%\noise-filter.
+   - Gỡ: bỏ chọn "Khởi động cùng Windows" > Thoát > xoá thư mục NoiseFilter,
+     thư mục %APPDATA%\noise-filter và lối tắt "Noise Filter" ở Desktop và
+     Start Menu (thư mục %APPDATA%\Microsoft\Windows\Start Menu\Programs).
    - Gỡ VB-Cable (nếu muốn): chạy lại VBCABLE_Setup_x64.exe bằng quyền
      quản trị > Remove Driver > khởi động lại máy.

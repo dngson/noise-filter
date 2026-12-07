@@ -42,3 +42,9 @@ def test_vietnamese_device_name_roundtrip(tmp_path):
     p = tmp_path / "s.json"
     save_settings(Settings(input_device="Micrô (Tai nghe Bluetooth)"), p)
     assert load_settings(p).input_device == "Micrô (Tai nghe Bluetooth)"
+
+
+def test_shortcuts_for_roundtrip(tmp_path):
+    p = tmp_path / "s.json"
+    save_settings(Settings(shortcuts_for=r"D:\Apps\NoiseFilter.exe"), p)
+    assert load_settings(p).shortcuts_for == r"D:\Apps\NoiseFilter.exe"
