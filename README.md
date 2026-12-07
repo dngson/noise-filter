@@ -9,6 +9,8 @@ Làm ra cho nhà ở gần quốc lộ: tiếng **xe tải, máy xúc, tàu thuy
 - Dùng được với **tai nghe** lẫn **loa/mic laptop**.
 - Nhẹ: chỉ tốn khoảng 1% CPU trên laptop Core i5/i7 đời 11, độ trễ thêm khoảng 40–60 ms (người nghe không nhận ra).
 
+> 🧪 **Đang ở giai đoạn beta**: đã chạy tốt trên máy phát triển nhưng chưa thử rộng rãi. Gặp lỗi gì, hãy báo ở mục [Issues](https://github.com/dngson/noise-filter/issues).
+
 > Lưu ý: giọng người khác nói gần mic (ví dụ người rao) vẫn có thể lọt một phần, vì bộ lọc giữ lại mọi giọng người. Tiếng máy móc, xe cộ, gió, quạt… được lọc gần như sạch.
 
 ---
@@ -109,7 +111,7 @@ Kiểm tra: mở **Settings → System → Sound**. Mục *Input* có **CABLE Ou
 
 ### 3.2. Cài Noise Filter
 
-1. Tải **`NoiseFilter.zip`**, ở mục **Releases** của trang GitHub này hoặc từ người gửi cho bạn.
+1. Tải **`NoiseFilter.zip`** ở trang [Releases](https://github.com/dngson/noise-filter/releases) (bản mới nhất, hiện đang là **beta**), hoặc nhận từ người gửi cho bạn.
 2. Giải nén vào một thư mục cố định, ví dụ `D:\Apps\NoiseFilter`. Nếu bật "Khởi động cùng Windows" thì đừng để trong thư mục *Downloads* hay *Temp* rồi xoá đi sau.
 3. Mở thư mục **NoiseFilter** và chạy **`NoiseFilter.exe`**.
 4. Nếu Windows hiện màn hình xanh **"Windows đã bảo vệ máy tính của bạn"** (*Windows protected your PC*), bấm **Thông tin bổ sung** (*More info*) rồi **Vẫn chạy** (*Run anyway*).
