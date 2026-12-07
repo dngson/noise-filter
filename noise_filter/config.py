@@ -26,11 +26,19 @@ def default_settings_path() -> Path:
     return Path(base) / "noise-filter" / "settings.json"
 
 
+def _writable(value: str) -> bool:
+    try:
+        value.encode("utf-8")   # a lone surrogate would make every later save fail
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
 def _valid_type(name: str, value: object) -> bool:
     if name == "input_device":
-        return value is None or isinstance(value, str)
+        return value is None or (isinstance(value, str) and _writable(value))
     if name == "shortcuts_for":
-        return isinstance(value, str)
+        return isinstance(value, str) and _writable(value)
     if name == "atten_db":
         return isinstance(value, (int, float)) and not isinstance(value, bool)
     return isinstance(value, bool)
@@ -39,7 +47,7 @@ def _valid_type(name: str, value: object) -> bool:
 def load_settings(path: Path) -> Settings:
     try:
         data = json.loads(Path(path).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):   # RecursionError: absurdly nested JSON
         return Settings()
     if not isinstance(data, dict):
         return Settings()

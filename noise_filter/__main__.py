@@ -1,6 +1,7 @@
 """Entry point: `python -m noise_filter` starts the app; `--bench [seconds]` runs the bench."""
 from __future__ import annotations
 
+import math
 import sys
 
 
@@ -20,12 +21,18 @@ def _bench(seconds: float) -> int:
     return 0
 
 
+BENCH_MAX_S = 3600.0
+
+
 def _parse_seconds(args: list[str], default: float = 60.0) -> float:
     for a in args:
         try:
-            return max(1.0, float(a))
+            v = float(a)
         except ValueError:
             continue
+        if not math.isfinite(v):
+            return default
+        return min(BENCH_MAX_S, max(1.0, v))
     return default
 
 

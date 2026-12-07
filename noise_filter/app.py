@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 import queue
 import sys
+import traceback
 from dataclasses import replace
 from pathlib import Path
 from typing import Callable
@@ -49,7 +50,7 @@ class App:
         self.settings = s
         try:
             save_settings(s, self.path)
-        except OSError:
+        except (OSError, ValueError):
             pass   # settings still apply for this session
         for fn in list(self.listeners):
             fn()
@@ -72,7 +73,7 @@ class App:
         self.settings = replace(self.settings, shortcuts_for=made_for)
         try:
             save_settings(self.settings, self.path)
-        except OSError:
+        except (OSError, ValueError):
             pass
 
     def input_label(self) -> str | None:
@@ -111,6 +112,20 @@ class App:
         return s
 
 
+def run_jobs(jobs: queue.Queue) -> None:
+    """Run every queued UI job. One failing job must not stop the rest, or the pump dies with it
+    and the tray menu (Quit included) stops responding."""
+    while True:
+        try:
+            job = jobs.get_nowait()
+        except queue.Empty:
+            return
+        try:
+            job()
+        except Exception:
+            traceback.print_exc()
+
+
 def run() -> int:
     from noise_filter.ui import single_instance
     if not single_instance.acquire():
@@ -143,13 +158,11 @@ def run() -> int:
     jobs: queue.Queue = queue.Queue()
 
     def pump() -> None:
-        while True:
-            try:
-                jobs.get_nowait()()
-            except queue.Empty:
-                break
-        tray.refresh(engine.status())
-        root.after(100, pump)
+        try:
+            run_jobs(jobs)
+            tray.refresh(engine.status())
+        finally:
+            root.after(100, pump)
 
     def shutdown() -> None:
         tray.stop()

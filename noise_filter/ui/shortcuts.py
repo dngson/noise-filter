@@ -21,12 +21,19 @@ _PS = ("$s=(New-Object -ComObject WScript.Shell).CreateShortcut($env:NF_LINK);"
        "$s.Save()")
 
 
+def _powershell() -> str:
+    """Full path, so a powershell.exe planted next to NoiseFilter.exe or in the working
+    directory is never the one that runs."""
+    root = os.environ.get("SystemRoot") or r"C:\Windows"
+    return os.path.join(root, "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
+
+
 def make_link(link: Path, target: str) -> None:
     """Write a .lnk via the WScript.Shell COM object (paths go through env, never the command line)."""
     link = Path(link)
     link.parent.mkdir(parents=True, exist_ok=True)
     env = {**os.environ, "NF_LINK": str(link), "NF_TARGET": target}
-    r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", _PS],
+    r = subprocess.run([_powershell(), "-NoProfile", "-NonInteractive", "-Command", _PS],
                        env=env, capture_output=True, timeout=30, creationflags=_CREATE_NO_WINDOW)
     if r.returncode != 0 or not link.is_file():
         raise OSError(f"could not create shortcut {link}")

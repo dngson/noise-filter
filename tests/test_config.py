@@ -48,3 +48,17 @@ def test_shortcuts_for_roundtrip(tmp_path):
     p = tmp_path / "s.json"
     save_settings(Settings(shortcuts_for=r"D:\Apps\NoiseFilter.exe"), p)
     assert load_settings(p).shortcuts_for == r"D:\Apps\NoiseFilter.exe"
+
+
+@pytest.mark.parametrize("content", ["[" * 100_000, '{"a":' * 100_000])
+def test_deeply_nested_json_gives_defaults(tmp_path, content):
+    p = tmp_path / "s.json"
+    p.write_text(content, encoding="utf-8")
+    assert load_settings(p) == Settings()
+
+
+@pytest.mark.parametrize("field", ["input_device", "shortcuts_for"])
+def test_unwritable_strings_give_defaults(tmp_path, field):
+    p = tmp_path / "s.json"
+    p.write_text('{"%s": "Mic\\ud800"}' % field, encoding="utf-8")   # JSON escape for a lone surrogate
+    assert load_settings(p) == Settings()

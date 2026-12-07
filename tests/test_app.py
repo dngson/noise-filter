@@ -114,3 +114,19 @@ def test_moved_exe_repoints_enabled_autostart(tmp_path):
     app, _, auto = make(tmp_path)
     app.install_shortcuts([], make=lambda link, exe: None)
     assert auto.calls == [True]
+
+
+def test_unsavable_settings_do_not_raise(tmp_path):
+    app, eng, _ = make(tmp_path)
+    app.on_change(Settings(input_device="\ud800", atten_db=60.0))
+    assert app.settings.atten_db == 60.0
+
+
+def test_run_jobs_survives_a_failing_job():
+    import queue
+    from noise_filter.app import run_jobs
+    q, done = queue.Queue(), []
+    q.put(lambda: 1 / 0)
+    q.put(lambda: done.append("quit"))
+    run_jobs(q)
+    assert done == ["quit"] and q.empty()

@@ -1,3 +1,4 @@
+import pytest
 from noise_filter.bench import BenchResult, format_result, run_bench
 from noise_filter.engine.denoiser import PassthroughDenoiser
 
@@ -26,3 +27,9 @@ def test_cli_bench_parses_seconds(monkeypatch, capsys):
     monkeypatch.setattr(m, "_bench", lambda s: seen.update(s=s) or 0)
     assert m.main(["--bench", "2"]) == 0 and seen["s"] == 2.0
     assert m.main(["--bench"]) == 0 and seen["s"] == 60.0
+
+
+@pytest.mark.parametrize("arg,expected", [("inf", 60.0), ("nan", 60.0), ("1e12", 3600.0), ("-5", 1.0), ("30", 30.0)])
+def test_bench_seconds_are_bounded(arg, expected):
+    from noise_filter.__main__ import _parse_seconds
+    assert _parse_seconds([arg]) == expected

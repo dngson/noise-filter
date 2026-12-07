@@ -50,3 +50,11 @@ def test_make_link_writes_real_shortcut(tmp_path):
     out = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True,
                          text=True, env={**__import__("os").environ, "NF_LINK": str(link)})
     assert out.stdout.strip().lower() == target.lower()
+
+
+def test_powershell_is_called_by_absolute_system_path():
+    import os
+    from noise_filter.ui.shortcuts import _powershell
+    p = _powershell()
+    assert os.path.isabs(p) and os.path.isfile(p)
+    assert p.lower().startswith(os.environ["SystemRoot"].lower())
