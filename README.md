@@ -7,7 +7,7 @@ Làm ra cho nhà ở gần quốc lộ: tiếng **xe tải, máy xúc, tàu thuy
 - Chạy hoàn toàn trên máy, **không gửi âm thanh lên mạng**, không cần Internet.
 - **Không dùng camera**, không xin quyền camera.
 - Dùng được với **tai nghe** lẫn **loa/mic laptop**.
-- Nhẹ: trên Intel Core i5 đời 11 chỉ tốn vài % CPU, độ trễ thêm khoảng 40–60 ms (người nghe không nhận ra).
+- Nhẹ: chỉ tốn khoảng 1% CPU trên laptop Core i5/i7 đời 11, độ trễ thêm khoảng 40–60 ms (người nghe không nhận ra).
 
 > Lưu ý: giọng người khác nói gần mic (ví dụ người rao) vẫn có thể lọt một phần, vì bộ lọc giữ lại mọi giọng người. Tiếng máy móc, xe cộ, gió, quạt… được lọc gần như sạch.
 
@@ -16,7 +16,7 @@ Làm ra cho nhà ở gần quốc lộ: tiếng **xe tải, máy xúc, tàu thuy
 ## Mục lục
 
 1. [Cách hoạt động](#1-cách-hoạt-động)
-2. [Yêu cầu](#2-yêu-cầu)
+2. [Yêu cầu và cấu hình đề xuất](#2-yêu-cầu-và-cấu-hình-đề-xuất)
 3. [Cài đặt lần đầu](#3-cài-đặt-lần-đầu)
 4. [Chọn mic trong ứng dụng gọi](#4-chọn-mic-trong-ứng-dụng-gọi)
 5. [Sử dụng hằng ngày](#5-sử-dụng-hằng-ngày)
@@ -41,16 +41,56 @@ Làm ra cho nhà ở gần quốc lộ: tiếng **xe tải, máy xúc, tàu thuy
 
 Ứng dụng lấy tiếng từ mic thật, lọc bằng mô hình AI miễn phí **DeepFilterNet3**, rồi đưa vào một "dây cáp âm thanh ảo" tên là **VB-Cable**. Ứng dụng gọi chỉ cần chọn đầu ra của dây cáp này (**CABLE Output**) làm mic, nên ứng dụng gọi nào cũng dùng được mà không phải cài thêm gì vào nó.
 
-## 2. Yêu cầu
+## 2. Yêu cầu và cấu hình đề xuất
 
-| Thành phần | Yêu cầu |
+### 2.1. Phần cứng
+
+| | Tối thiểu | Đề xuất |
+|---|---|---|
+| Hệ điều hành | Windows 10 64-bit | Windows 11 64-bit |
+| CPU | Intel Core i5 đời 8 / AMD Ryzen 5 2500U, 4 nhân | Intel Core i5 đời 11 (vd. i5-1135G7) / Ryzen 5 4500U trở lên |
+| RAM | 4 GB | 8 GB trở lên |
+| Ổ đĩa trống | 150 MB | 150 MB |
+| Card đồ hoạ | Không cần: bộ lọc chạy hoàn toàn trên CPU | — |
+| Phần mềm phụ | **VB-Cable** (miễn phí), xem bước 3.1 | — |
+
+Không cần cài Python hay thứ gì khác. Bản giải nén khoảng 100 MB, file zip khoảng 50 MB.
+
+Số đo thực tế trên Intel Core i7-1165G7: mỗi khung 10 ms âm thanh lọc xong trong khoảng **0,5 ms**, CPU dùng **dưới 1%**. Ngưỡng an toàn mà `NoiseFilterBench.exe` kiểm tra là dưới 5 ms mỗi khung và CPU dưới 25%, nên máy yếu hơn vài lần vẫn chạy tốt. Không chắc máy mình đủ mạnh thì chạy `NoiseFilterBench.exe`: dòng cuối ghi **ĐẠT** là được.
+
+### 2.2. Thiết bị âm thanh
+
+| Thiết bị | Đánh giá |
 |---|---|
-| Hệ điều hành | Windows 10 hoặc 11, 64-bit |
-| CPU | Intel Core i5 đời 8 trở lên hoặc tương đương (đã thử trên i5-1135G7, i7-1165G7) |
-| Phần mềm phụ | **VB-Cable** (miễn phí), xem bước 3.1 |
-| Dung lượng | Khoảng 100 MB sau khi giải nén (file zip khoảng 50 MB) |
+| **Tai nghe có mic** (có dây hoặc USB) | ⭐ **Tốt nhất.** Mic gần miệng, tiếng bên kia không lọt lại vào mic, dùng được *Nghe thử* |
+| Mic rời USB đặt gần miệng | Tốt |
+| Mic + loa sẵn có của laptop | Dùng được. Ngồi gần máy, có thể bị vọng tiếng bên kia |
+| Tai nghe **Bluetooth** | Dùng được, nhưng mic Bluetooth chất lượng thấp (chế độ đàm thoại) và mở chậm hơn. Nên ưu tiên tai nghe có dây |
 
-Không cần cài Python hay thứ gì khác.
+### 2.3. Cài đặt trong Noise Filter
+
+| Môi trường | Mức lọc đề xuất |
+|---|---|
+| Phòng yên tĩnh, thỉnh thoảng có xe qua | 30–40 (mặc định là 40) |
+| Gần đường lớn, xe tải và máy xúc liên tục | 50–70 |
+| Rất ồn (công trường, máy nổ sát nhà) | 70–100. Nghe thử xem giọng có bị méo không |
+
+- Bật **Khởi động cùng Windows** nếu bạn gọi thường xuyên, để khỏi quên mở app.
+- Kéo dần thanh **Mức lọc** trong lúc dùng *Nghe thử* (đeo tai nghe) để tìm mức vừa đủ sạch mà giọng không méo.
+
+### 2.4. Cài đặt trong ứng dụng gọi
+
+- **Mic:** `CABLE Output`. **Loa:** giữ loa hoặc tai nghe thật.
+- **Khử tiếng ồn có sẵn của app gọi:** đặt **Thấp** hoặc **Tắt** (Zoom, Teams, Discord *Krisp*, Meet *Lọc tiếng ồn*). Hai bộ lọc chồng nhau dễ làm giọng bị méo hoặc mất chữ.
+- **Tự điều chỉnh âm lượng mic** (*Automatically adjust microphone volume*): nên tắt nếu thấy âm lượng lúc to lúc nhỏ.
+- **Khử tiếng vọng** (*echo cancellation*): giữ bật nếu dùng loa ngoài.
+
+### 2.5. Cài đặt Windows
+
+- **Chế độ năng lượng:** khi gọi, cắm sạc và chọn **Best performance** (*Settings → System → Power & battery → Power mode*). Chế độ tiết kiệm pin có thể làm tiếng bị giật.
+- **Âm lượng mic thật:** khoảng 70–90% (*Settings → System → Sound → mic của bạn → Input volume*). Quá to dễ bị rè, quá nhỏ bộ lọc khó tách giọng.
+- **Định dạng âm thanh (tuỳ chọn):** đặt mic và CABLE ở **48000 Hz** (*Sound → More sound settings → Properties → Advanced*) để tránh chuyển đổi tần số không cần thiết. Để mặc định cũng vẫn chạy được.
+- **Loa mặc định:** luôn là loa hoặc tai nghe thật, **không phải** `CABLE Input`.
 
 ## 3. Cài đặt lần đầu
 
