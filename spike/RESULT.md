@@ -15,6 +15,8 @@ Date: 2026-12-07. Measured on the dev machine (Intel Core i7-1165G7, Windows 11,
 git clone --depth 1 --branch v0.5.6 https://github.com/Rikorose/DeepFilterNet.git
 cd DeepFilterNet
 cargo update -p time          # old `time` crate fails on rustc 1.100 (E0282)
+# keep the build machine's user folder out of panic messages in the DLL (since 0.2.1)
+export RUSTFLAGS='--remap-path-prefix=C:\Users\<you>=~'
 cargo rustc --release -p deep_filter --features capi --lib --crate-type cdylib
 # -> target/release/df.dll (16.7 MB); model: models/DeepFilterNet3_onnx.tar.gz (8.0 MB)
 ```

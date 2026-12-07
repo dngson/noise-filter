@@ -5,6 +5,9 @@ Set-Location $PSScriptRoot
 $py = ".\.venv\Scripts\python.exe"
 if (-not (Test-Path $py)) { throw "Missing .venv - see README.md" }
 
+& $py -m pip install -q --require-hashes -r requirements.lock
+if ($LASTEXITCODE -ne 0) { throw "Dependencies do not match requirements.lock" }
+
 & $py -m pytest -q
 if ($LASTEXITCODE -ne 0) { throw "Tests failed" }
 

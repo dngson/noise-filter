@@ -130,3 +130,31 @@ def test_run_jobs_survives_a_failing_job():
     q.put(lambda: done.append("quit"))
     run_jobs(q)
     assert done == ["quit"] and q.empty()
+
+
+def test_monitor_dropped_by_engine_turns_setting_off_and_warns(tmp_path):
+    # F1: the engine turned the monitor off because the default output changed.
+    eng = FakeEngine()
+    app, eng, _ = make(tmp_path, engine=eng)
+    app.on_change(Settings(monitor=True))
+    seen = []
+    app.listeners.append(lambda: seen.append(app.warning))
+    eng.monitor_dropped = True
+    app.poll()
+    assert app.settings.monitor is False and load_settings(tmp_path / "s.json").monitor is False
+    assert app.warning == texts.MONITOR_DEVICE_CHANGED and seen[-1] == texts.MONITOR_DEVICE_CHANGED
+    eng.calls.clear()
+    app.poll()                                   # nothing new: no change, no save
+    assert eng.calls == []
+
+
+def test_log_file_is_created_and_trimmed(tmp_path):
+    from noise_filter.app import open_log
+    path = tmp_path / "noise-filter" / "log.txt"
+    f = open_log(path, max_bytes=100)
+    f.write("x" * 500 + "\n"); f.close()
+    assert path.stat().st_size > 100
+    f = open_log(path, max_bytes=100)             # next launch starts a fresh file
+    f.close()
+    text = path.read_text(encoding="utf-8")
+    assert "x" * 500 not in text and "Noise Filter" in text

@@ -1,15 +1,15 @@
 # Rà soát lần 2: Noise Filter 0.2.0 (07/12/2026)
 
-Rà lại toàn bộ mã sau bản 0.2.0, tìm cả lỗi chức năng lẫn lỗi bảo mật chưa được xét ở [lần 1](security-review-2026-12-07.md). Mỗi lỗi ghi ở đây đều đã được tái hiện. **Chưa vá lỗi nào.** Dự kiến vá trong bản 0.2.1.
+Rà lại toàn bộ mã sau bản 0.2.0, tìm cả lỗi chức năng lẫn lỗi bảo mật chưa được xét ở [lần 1](security-review-2026-12-07.md). Mỗi lỗi ghi ở đây đều đã được tái hiện. **Tất cả đã được vá trong bản 0.2.1** (xem cột Trạng thái).
 
-## Lỗi chức năng (chờ vá)
+## Lỗi chức năng
 
-| # | Mức độ | Lỗi | Cách vá dự kiến |
+| # | Mức độ | Lỗi | Trạng thái (0.2.1) |
 |---|--------|-----|-----------------|
-| F1 | **Cao** | "Nghe thử" có thể tự chuyển sang loa ngoài, gây vọng/rú vào cuộc gọi | Kiểm tra lại mỗi lần mở luồng nghe thử, không chỉ lúc bật |
-| F2 | **Trung bình** | Mở app lần 2 khi app đang chạy thì không có gì hiện ra | Bản thứ 2 báo bản đang chạy mở cửa sổ cài đặt |
-| F3 | Thấp | Exe dạng cửa sổ không ghi log, lỗi bị nuốt mất | Ghi lỗi vào `%APPDATA%\noise-filter\log.txt` |
-| F4 | Thấp | Kéo thanh "Mức lọc" ghi file cài đặt ở mỗi bước nhích | Chỉ lưu khi thả chuột, hoặc gộp các lần lưu |
+| F1 | **Cao** | "Nghe thử" có thể tự chuyển sang loa ngoài, gây vọng/rú vào cuộc gọi | Đã vá: nghe thử gắn với thiết bị lúc bật; thiết bị đổi thì tự tắt và nhắc |
+| F2 | **Trung bình** | Mở app lần 2 khi app đang chạy thì không có gì hiện ra | Đã vá: named event `Local\NoiseFilterShow` |
+| F3 | Thấp | Exe dạng cửa sổ không ghi log, lỗi bị nuốt mất | Đã vá: `%APPDATA%\noise-filter\log.txt`, tối đa ~1 MB |
+| F4 | Thấp | Kéo thanh "Mức lọc" ghi file cài đặt ở mỗi bước nhích | Đã vá: chỉ lưu khi thả chuột |
 
 ### F1: "Nghe thử" chuyển sang loa ngoài
 
@@ -47,10 +47,11 @@ Không tìm thấy lỗi bảo mật mới ở mức trung bình trở lên.
 | S3 | Thấp | Lỗi F1 cũng là vấn đề riêng tư: tiếng trong cuộc gọi có thể phát ra loa cho người xung quanh nghe. |
 | S4 | Thấp (chưa có PoC) | Nếu `df.dll` bị treo (không crash), luồng xử lý dừng mà chấm vẫn xanh, cuộc gọi im lặng, và hàng đợi âm thanh vào tăng không giới hạn (khoảng 190 KB/giây). |
 
-**Cách xử lý đề xuất:**
+**Đã xử lý trong 0.2.1:**
 - **S1:** build lại `df.dll` với `RUSTFLAGS="--remap-path-prefix=C:\Users\<tên>=~"`.
-- **S2:** tạo file khoá phiên bản (`requirements.lock` kèm mã băm, cài bằng `pip install --require-hashes`).
-- **S4:** đặt giới hạn cho hàng đợi. Ngoài ra, nếu không có khung nào ra khỏi bộ lọc trong khoảng 1 giây thì chuyển sang trạng thái lỗi và cho tiếng đi thẳng.
+- **S2:** `requirements.lock` ghim phiên bản kèm mã băm; `build.ps1` chạy `pip install --require-hashes` trước khi build.
+- **S3:** vá cùng F1.
+- **S4:** hàng đợi giới hạn 50 khối (~0,5 giây). Bộ lọc kẹt quá 1 giây thì chấm chuyển cam và tiếng mic đi thẳng, đến khi bộ lọc chạy lại.
 
 ### Đã thử và không phải lỗi
 

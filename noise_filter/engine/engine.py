@@ -19,6 +19,7 @@ from noise_filter.engine.pipeline import FramePipeline, PipelineState
 RETRY_S = 2.0
 TARGET_DEPTH = 3
 MAX_DEPTH = 8
+MAX_QUEUED = 50   # input blocks waiting for the worker (~0.5 s); older audio is useless
 
 
 class EngineStatus(Enum):
@@ -128,7 +129,8 @@ class AudioEngine:
                  stream_factory: StreamFactory | None = None, *,
                  query: Callable | None = None, hostapis: Callable | None = None,
                  schedule: Callable[[float, Callable[[], None]], Any] = _default_schedule,
-                 stall_s: float = 1.5, refresh: Callable[[], None] | None = None):
+                 stall_s: float = 1.5, refresh: Callable[[], None] | None = None,
+                 hang_s: float = 1.0):
         self._factory = denoiser_factory
         if refresh is None:   # injected device lists come with nothing to refresh
             refresh = dev.refresh if query is None else (lambda: None)
@@ -137,12 +139,15 @@ class AudioEngine:
         self._dev_kw = {k: v for k, v in (("query", query), ("hostapis", hostapis)) if v is not None}
         self._schedule = schedule
         self._stall_s = stall_s
+        self._hang_s = hang_s
         self._lock = threading.RLock()
         self._denoiser: Denoiser | None = None
         self._pipeline: FramePipeline | None = None
         self._enabled = True
         self._atten = 40.0
         self._monitor = False
+        self._monitor_target: str | None = None   # the output the user turned the monitor on for
+        self._monitor_dropped = False
         self._running = False
         self._want: str | None = None
         self._current: str | None = None
@@ -152,12 +157,13 @@ class AudioEngine:
         self._in = None
         self._out = None
         self._mon = None
-        self._q: queue.Queue = queue.Queue()
+        self._q: queue.Queue = queue.Queue(maxsize=MAX_QUEUED)
         self._cable_ring = FrameRing()
         self._mon_ring = FrameRing()
         self._worker: threading.Thread | None = None
         self._last_frame = 0.0
         self._processed = 0
+        self._busy_since = 0.0   # when the worker entered the denoiser; 0 when not in it
 
     # ---- public API -------------------------------------------------------
     def start(self, input_name: str | None) -> None:
@@ -191,8 +197,18 @@ class AudioEngine:
             self._pipeline.atten_db = self._atten
 
     def set_monitor(self, on: bool) -> None:
+        """Turning it on pins the monitor to today's default output: if Windows later switches the
+        default (headphones unplugged -> speakers), the monitor turns itself off instead of following."""
         with self._lock:
+            if on and not self._monitor:
+                try:
+                    out = dev.default_output_device(**self._dev_kw)
+                except Exception:
+                    out = None
+                self._monitor_target = out.name if out else None
             self._monitor = bool(on)
+            if not on:
+                self._monitor_target = None
             if self._out is None:
                 return
             if on and self._mon is None:
@@ -201,11 +217,18 @@ class AudioEngine:
                 self._safe_close(self._mon)
                 self._mon = None
 
+    def take_monitor_dropped(self) -> bool:
+        """True once after the monitor turned itself off because the default output changed."""
+        dropped, self._monitor_dropped = self._monitor_dropped, False
+        return dropped
+
     def status(self) -> EngineStatus:
         if not self._running:
             return EngineStatus.STOPPED
         if self._fault is not None:
             return self._fault
+        if self._hung():
+            return EngineStatus.DEGRADED
         state = self._pipeline.state if self._pipeline else PipelineState.DEGRADED
         return {PipelineState.FILTERING: EngineStatus.FILTERING,
                 PipelineState.BYPASS: EngineStatus.BYPASS,
@@ -299,6 +322,11 @@ class AudioEngine:
         out = dev.default_output_device(**self._dev_kw)
         if out is None or "CABLE" in out.name:   # never echo the call into itself
             return
+        if out.name != self._monitor_target:     # e.g. headphones gone, speakers now default
+            self._monitor = False
+            self._monitor_target = None
+            self._monitor_dropped = True
+            return
         self._mon_ring.clear()
         try:
             self._mon = self._streams.open_output(out, self._on_monitor_out, lambda: None)
@@ -359,7 +387,20 @@ class AudioEngine:
 
     # audio callbacks (stream threads) -------------------------------------
     def _on_input(self, indata, frames, time_info, status) -> None:
-        self._q.put(np.array(indata[:, 0] if indata.ndim == 2 else indata, dtype=np.float32, copy=True))
+        frame = np.array(indata[:, 0] if indata.ndim == 2 else indata, dtype=np.float32, copy=True)
+        if self._hung():   # the denoiser is stuck: send the raw mic rather than silence
+            self._cable_ring.push(frame)
+            if self._mon is not None:
+                self._mon_ring.push(frame)
+            return
+        try:
+            self._q.put_nowait(frame)
+        except queue.Full:
+            pass
+
+    def _hung(self) -> bool:
+        busy = self._busy_since
+        return busy != 0.0 and time.monotonic() - busy > self._hang_s
 
     def _on_cable_out(self, outdata, frames, time_info, status) -> None:
         self._cable_ring.pull_into(outdata[:, 0] if outdata.ndim == 2 else outdata)
@@ -381,10 +422,15 @@ class AudioEngine:
             while pending.size >= FRAME:
                 frame, pending = pending[:FRAME], pending[FRAME:]
                 pipeline = self._pipeline
+                self._busy_since = time.monotonic()
                 try:
                     out = pipeline.process(np.ascontiguousarray(frame)) if pipeline else frame
                 except Exception:   # never let the worker die: a dead worker means a silent cable
                     out = frame
+                finally:
+                    hung, self._busy_since = self._hung(), 0.0
+                if hung:   # stale by now, and the raw mic already went out in its place
+                    continue
                 self._cable_ring.push(out)
                 if self._mon is not None:
                     self._mon_ring.push(out)

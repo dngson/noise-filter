@@ -5,8 +5,8 @@
 Làm ra cho nhà ở gần quốc lộ: tiếng **xe tải, máy xúc, tàu thuyền, người rao bán dạo** bị lọc đi, người bên kia chỉ nghe thấy giọng bạn.
 
 <p align="center">
-  <a href="https://github.com/dngson/noise-filter/releases/download/v0.2.0/NoiseFilter.zip">
-    <img src="https://img.shields.io/badge/T%E1%BA%A2I%20V%E1%BB%80-NoiseFilter.zip%20(v0.2.0)-2ea043?style=for-the-badge&logo=windows&logoColor=white" alt="Tải NoiseFilter.zip">
+  <a href="https://github.com/dngson/noise-filter/releases/download/v0.2.1/NoiseFilter.zip">
+    <img src="https://img.shields.io/badge/T%E1%BA%A2I%20V%E1%BB%80-NoiseFilter.zip%20(v0.2.1)-2ea043?style=for-the-badge&logo=windows&logoColor=white" alt="Tải NoiseFilter.zip">
   </a>
   <br>
   <sub>Windows 10/11 64-bit · khoảng 50 MB · cần cài <a href="https://vb-audio.com/Cable/">VB-Cable</a> trước (xem <a href="#31-cài-vb-cable-chỉ-làm-một-lần">bước 3.1</a>) · <a href="https://github.com/dngson/noise-filter/releases">các phiên bản khác</a></sub>
@@ -119,7 +119,7 @@ Kiểm tra: mở **Settings → System → Sound**. Mục *Input* có **CABLE Ou
 
 ### 3.2. Cài Noise Filter
 
-1. **[Bấm vào đây để tải NoiseFilter.zip](https://github.com/dngson/noise-filter/releases/download/v0.2.0/NoiseFilter.zip)**, hoặc chọn phiên bản khác ở trang [Releases](https://github.com/dngson/noise-filter/releases), hoặc nhận từ người gửi cho bạn.
+1. **[Bấm vào đây để tải NoiseFilter.zip](https://github.com/dngson/noise-filter/releases/download/v0.2.1/NoiseFilter.zip)**, hoặc chọn phiên bản khác ở trang [Releases](https://github.com/dngson/noise-filter/releases), hoặc nhận từ người gửi cho bạn.
 2. Giải nén vào một thư mục cố định, ví dụ `D:\Apps\NoiseFilter`. Nếu bật "Khởi động cùng Windows" thì đừng để trong thư mục *Downloads* hay *Temp* rồi xoá đi sau.
 3. Mở thư mục **NoiseFilter** và chạy **`NoiseFilter.exe`**.
 4. Nếu Windows hiện màn hình xanh **"Windows đã bảo vệ máy tính của bạn"** (*Windows protected your PC*), bấm **Thông tin bổ sung** (*More info*) rồi **Vẫn chạy** (*Run anyway*).
@@ -291,8 +291,11 @@ Hiện chỉ hỗ trợ Windows.
 
 ```powershell
 py -3.14 -m venv .venv
-.\.venv\Scripts\python -m pip install -e ".[dev]"
+.\.venv\Scripts\python -m pip install --require-hashes -r requirements.lock
+.\.venv\Scripts\python -m pip install --no-deps -e .
 ```
+
+`requirements.lock` ghim đúng phiên bản và mã băm SHA-256 của từng thư viện (Windows x64, Python 3.14), nên lần build nào cũng dùng cùng một bộ thư viện và pip từ chối gói bị tráo. `build.ps1` kiểm tra lại file này trước khi build. Muốn nâng thư viện thì sửa phiên bản trong file rồi tạo lại mã băm (`pip download --no-deps -r ...` rồi `pip hash`).
 
 ### Chạy
 

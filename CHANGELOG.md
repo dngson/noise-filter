@@ -9,6 +9,21 @@ Phiên bản theo dạng `MAJOR.MINOR.PATCH` ([Semantic Versioning](https://semv
 Khi còn `0.x.y`, ứng dụng vẫn đang thử nghiệm (beta).
 Số phiên bản nằm ở một chỗ duy nhất: `noise_filter/__init__.py` (`__version__`). Mỗi bản phát hành có tag git `vMAJOR.MINOR.PATCH`.
 
+## [0.2.1] - 2026-12-07
+
+Chỉ sửa lỗi, xem `docs/review-2026-12-07-round2.md`.
+
+### Sửa
+- "Nghe thử" không còn tự chuyển sang loa ngoài khi Windows đổi thiết bị phát (ví dụ rút tai nghe). Nghe thử tự tắt và hiện lời nhắc, tránh tiếng vọng/rú vào cuộc gọi và tránh người xung quanh nghe được cuộc gọi.
+- Bấm lối tắt "Noise Filter" khi ứng dụng đang chạy ẩn ở khay thì cửa sổ cài đặt hiện lên (trước đây không có gì xảy ra).
+- Nếu bộ lọc bị treo, tiếng mic đi thẳng sang cuộc gọi và chấm chuyển màu cam, thay vì cuộc gọi im lặng trong khi chấm vẫn xanh. Hàng đợi âm thanh có giới hạn, không phình bộ nhớ.
+- Lỗi được ghi vào `%APPDATA%\noise-filter\log.txt` (tối đa khoảng 1 MB).
+- Kéo thanh "Mức lọc" chỉ lưu file cài đặt khi thả chuột.
+
+### Bảo mật
+- `df.dll` được build lại để không còn chứa đường dẫn thư mục người dùng của máy build.
+- Thư viện được ghim phiên bản kèm mã băm SHA-256 trong `requirements.lock`; `build.ps1` kiểm tra trước khi build.
+
 ## [0.2.0] - 2026-12-07
 
 ### Thêm

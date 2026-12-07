@@ -310,3 +310,82 @@ def test_ring_counts_underruns_and_trims(make):
         s.push(ONES)
     assert wait_for(lambda: e.processed_frames() == 15)
     assert e.ring_stats()[1] == 1
+
+
+def apis_with_default_output(index):
+    return [APIS[0], {**APIS[1], "default_output_device": index}]
+
+
+def test_monitor_never_follows_default_output_to_another_device():
+    # F1: the monitor was turned on for the headphones; Windows then switches to the speakers.
+    state = {"out": 5}   # Headphones
+    sched = FakeScheduler()
+    s = FakeStreams()
+    e = AudioEngine(Halver, s, query=lambda: DEVS, hostapis=lambda: apis_with_default_output(state["out"]),
+                    schedule=sched, stall_s=30.0, refresh=lambda: None)
+    try:
+        e.start(None)
+        e.set_monitor(True)
+        assert s.live("out", "Headphones")
+        state["out"] = 4     # headphones unplugged: default is now the speakers
+        e.refresh_devices()  # any reopen: opening the mic list, a mic glitch, Retry
+        assert not s.live("out", "Speakers") and not s.live("out", "Headphones")
+        assert e.take_monitor_dropped() is True
+        assert e.take_monitor_dropped() is False   # reported once
+        state["out"] = 5     # headphones back: stays off until the user turns it on again
+        e.refresh_devices()
+        assert not s.live("out", "Headphones")
+    finally:
+        e.stop()
+
+
+def test_monitor_reopens_on_same_device(make):
+    e, s, _ = make()
+    e.start(None)
+    e.set_monitor(True)
+    e.refresh_devices()
+    assert s.live("out", "Speakers") and e.take_monitor_dropped() is False
+
+
+def test_input_queue_is_bounded(make):
+    # S4: a stuck worker must not let the input queue grow forever.
+    import threading
+    gate = threading.Event()
+
+    class Stuck(Halver):
+        def process(self, f, a):
+            gate.wait(5)
+            return f
+
+    e, s, _ = make(denoiser=Stuck)
+    try:
+        e.start(None)
+        for _ in range(500):
+            s.push(ONES)
+        assert e._q.qsize() <= 100
+    finally:
+        gate.set()
+
+
+def test_hung_denoiser_passes_audio_through_and_reports_degraded(make):
+    # S4: df.dll hangs (no crash): the call must not go silent behind a green dot.
+    import threading
+    gate = threading.Event()
+
+    class Stuck(Halver):
+        def process(self, f, a):
+            gate.wait(5)
+            return f * np.float32(0.5)
+
+    e, s, _ = make(denoiser=Stuck, hang_s=0.05)
+    try:
+        e.start(None)
+        s.push(ONES)                                   # worker enters the hung call
+        time.sleep(0.15)
+        for _ in range(10):
+            s.push(ONES)
+        assert e.status() is EngineStatus.DEGRADED
+        assert np.allclose(pull_until_nonzero(e, s), 1.0)   # raw mic, not silence
+    finally:
+        gate.set()
+    assert wait_for(lambda: e.status() is EngineStatus.FILTERING)

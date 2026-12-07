@@ -37,9 +37,11 @@ class App:
         self.engine.start(self.settings.input_device)
         self._started = True
 
-    def on_change(self, s: Settings) -> None:
+    def on_change(self, s: Settings, warning: str | None = None) -> None:
         prev = self.settings
         s = self._apply(replace(s))
+        if warning:
+            self.warning = warning
         if self._started and s.input_device != prev.input_device:
             self.engine.start(s.input_device)
         if s.autostart != prev.autostart:
@@ -87,6 +89,11 @@ class App:
             dev = None
         return dev.name if dev else None
 
+    def poll(self) -> None:
+        """Called on the UI thread every tick: picks up changes the engine made on its own."""
+        if self.engine.take_monitor_dropped() and self.settings.monitor:
+            self.on_change(replace(self.settings, monitor=False), warning=texts.MONITOR_DEVICE_CHANGED)
+
     def toggle_filter(self) -> None:
         self.on_change(replace(self.settings, filter_enabled=not self.settings.filter_enabled))
 
@@ -126,10 +133,38 @@ def run_jobs(jobs: queue.Queue) -> None:
             traceback.print_exc()
 
 
+LOG_MAX_BYTES = 1_000_000
+
+
+def open_log(path: Path, max_bytes: int = LOG_MAX_BYTES):
+    """Log file for the windowed exe, which has no console: errors would otherwise vanish.
+    A file past max_bytes is started afresh, so it never grows without bound."""
+    from datetime import datetime
+
+    from noise_filter import __version__
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        big = path.stat().st_size > max_bytes
+    except OSError:
+        big = False
+    f = open(path, "w" if big else "a", encoding="utf-8", errors="replace", buffering=1)
+    f.write(f"--- Noise Filter {__version__}, {datetime.now():%Y-%m-%d %H:%M:%S} ---\n")
+    return f
+
+
 def run() -> int:
     from noise_filter.ui import single_instance
     if not single_instance.acquire():
+        single_instance.signal_show()   # the running copy brings its window up
         return 0
+    show_event = single_instance.create_show_event()
+
+    if sys.stderr is None:   # windowed exe: keep tracebacks in a file next to the settings
+        try:
+            sys.stderr = sys.stdout = open_log(default_settings_path().parent / "log.txt")
+        except OSError:
+            pass
 
     import tkinter as tk
 
@@ -160,6 +195,9 @@ def run() -> int:
     def pump() -> None:
         try:
             run_jobs(jobs)
+            app.poll()
+            if single_instance.show_requested(show_event):
+                window.show()
             tray.refresh(engine.status())
         finally:
             root.after(100, pump)

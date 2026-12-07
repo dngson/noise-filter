@@ -36,6 +36,7 @@ Lưu ý: giọng người khác nói gần mic (người rao, TV) có thể lọ
    - Một chấm tròn xuất hiện ở khay hệ thống (góc phải dưới, cạnh đồng hồ;
      có thể nằm trong mũi tên ^). Bấm đúp vào chấm để mở cài đặt.
    - Đóng cửa sổ (dấu X) không tắt ứng dụng, nó vẫn chạy ở khay hệ thống.
+     Bấm lại lối tắt "Noise Filter" thì cửa sổ cài đặt hiện lên lại.
    - Thư mục "_internal" chứa thư viện và mô hình AI: đừng xoá.
 
 
@@ -63,6 +64,7 @@ Lưu ý: giọng người khác nói gần mic (người rao, TV) có thể lọ
    - Bật lọc     : bỏ chọn thì tiếng đi thẳng, không lọc.
    - Mức lọc     : còn ồn thì kéo về "mạnh"; giọng méo/rè thì kéo về "nhẹ".
    - Nghe thử    : nghe lại giọng đã lọc. CHỈ dùng khi đeo tai nghe.
+                   Nếu rút tai nghe ra, Nghe thử tự tắt để tiếng không phát ra loa.
    - Vào / Ra    : thanh mức âm trước và sau khi lọc.
    - Khởi động cùng Windows : tự chạy khi bật máy.
 
@@ -76,6 +78,8 @@ Lưu ý: giọng người khác nói gần mic (người rao, TV) có thể lọ
              chuột phải > Thử lại.
    Đỏ      : Chưa cài VB-Cable (làm bước 1) hoặc Không tìm thấy mic (cắm mic).
    Đưa chuột lên chấm tròn để xem chữ trạng thái.
+   Khi gặp lỗi, ứng dụng ghi chi tiết vào file %APPDATA%\noise-filter\log.txt
+   (gửi file này kèm khi báo lỗi).
 
 
 6. XỬ LÝ SỰ CỐ

@@ -61,6 +61,7 @@ class FakeEngine:
         from noise_filter.engine.engine import EngineStatus
         self.calls = []
         self._status = status or EngineStatus.FILTERING
+        self.monitor_dropped = False
 
     def start(self, name): self.calls.append(("start", name))
     def stop(self): self.calls.append(("stop", None))
@@ -71,3 +72,7 @@ class FakeEngine:
     def status(self): return self._status
     def levels(self): return (-90.0, -90.0)
     def current_input(self): return "Microphone (Realtek Audio)"
+
+    def take_monitor_dropped(self):
+        dropped, self.monitor_dropped = self.monitor_dropped, False
+        return dropped

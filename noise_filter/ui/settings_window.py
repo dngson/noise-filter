@@ -47,8 +47,12 @@ class SettingsWindow:
         sf.grid(row=row, column=1, columnspan=2, sticky="ew")
         ttk.Label(sf, text=texts.LABEL_ATTEN_LOW).pack(side="left")
         self.atten = tk.DoubleVar()
-        ttk.Scale(sf, from_=ATTEN_MIN_DB, to=ATTEN_MAX_DB, variable=self.atten, length=260,
-                  command=lambda _v: self._changed()).pack(side="left", padx=6)
+        # While dragging only the engine follows; the setting is saved once, on release.
+        scale = ttk.Scale(sf, from_=ATTEN_MIN_DB, to=ATTEN_MAX_DB, variable=self.atten, length=260,
+                          command=lambda v: app.engine.set_atten_db(round(float(v), 1)))
+        scale.pack(side="left", padx=6)
+        scale.bind("<ButtonRelease-1>", lambda e: self._changed())
+        scale.bind("<KeyRelease>", lambda e: self._changed())
         ttk.Label(sf, text=texts.LABEL_ATTEN_HIGH).pack(side="left")
         row += 1
 
