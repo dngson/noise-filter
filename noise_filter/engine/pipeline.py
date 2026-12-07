@@ -1,0 +1,86 @@
+"""Per-frame processing: pre-stages -> denoiser, with bypass and fail-safe passthrough."""
+from __future__ import annotations
+
+import time
+from enum import Enum
+from typing import Callable
+
+import numpy as np
+
+from noise_filter.engine.denoiser import Denoiser
+
+FrameStage = Callable[[np.ndarray], np.ndarray]
+LEVEL_FLOOR_DB = -90.0
+
+
+class PipelineState(Enum):
+    FILTERING = "filtering"
+    BYPASS = "bypass"
+    DEGRADED = "degraded"
+
+
+def _dbfs(frame: np.ndarray) -> float:
+    rms = float(np.sqrt(np.mean(np.square(frame, dtype=np.float64))))
+    if rms <= 0.0 or not np.isfinite(rms):
+        return LEVEL_FLOOR_DB
+    return max(LEVEL_FLOOR_DB, 20.0 * np.log10(rms))
+
+
+class FramePipeline:
+    def __init__(
+        self,
+        denoiser: Denoiser,
+        pre_stages: list[FrameStage] | None = None,
+        budget_ms: float = 10.0,
+        overrun_limit: int = 20,
+        clock: Callable[[], float] = time.perf_counter,
+    ):
+        self._denoiser = denoiser
+        self._pre = list(pre_stages or [])
+        self._budget = budget_ms / 1000.0
+        self._limit = overrun_limit
+        self._clock = clock
+        self._overruns = 0
+        self._degraded = False
+        self.enabled = True
+        self.atten_db = 40.0
+        self._levels = (LEVEL_FLOOR_DB, LEVEL_FLOOR_DB)
+
+    @property
+    def state(self) -> PipelineState:
+        if not self.enabled:
+            return PipelineState.BYPASS
+        return PipelineState.DEGRADED if self._degraded else PipelineState.FILTERING
+
+    def process(self, frame: np.ndarray) -> np.ndarray:
+        out = frame
+        if self.enabled and not self._degraded:
+            t0 = self._clock()
+            try:
+                x = frame
+                for stage in self._pre:
+                    x = stage(x)
+                out = np.clip(self._denoiser.process(x, self.atten_db), -1.0, 1.0).astype(np.float32, copy=False)
+            except Exception:
+                self._degraded = True
+                out = frame
+            else:
+                if self._clock() - t0 > self._budget:
+                    self._overruns += 1
+                    if self._overruns >= self._limit:
+                        self._degraded = True
+                else:
+                    self._overruns = 0
+        self._levels = (_dbfs(frame), _dbfs(out))
+        return out
+
+    def levels(self) -> tuple[float, float]:
+        return self._levels
+
+    def try_recover(self) -> None:
+        try:
+            self._denoiser.reset()
+        except Exception:
+            return
+        self._overruns = 0
+        self._degraded = False
