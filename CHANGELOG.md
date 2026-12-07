@@ -9,6 +9,12 @@ Phiên bản theo dạng `MAJOR.MINOR.PATCH` ([Semantic Versioning](https://semv
 Khi còn `0.x.y`, ứng dụng vẫn đang thử nghiệm (beta).
 Số phiên bản nằm ở một chỗ duy nhất: `noise_filter/__init__.py` (`__version__`). Mỗi bản phát hành có tag git `vMAJOR.MINOR.PATCH`.
 
+## [0.2.2] - 2026-12-07
+
+### Mới
+- Logo mới cho app: icon của file exe, lối tắt, cửa sổ cài đặt và khay hệ thống.
+- Icon ở khay giữ một chấm màu nhỏ ở góc để báo trạng thái (xanh = đang lọc, cam/đỏ = lỗi, xám = tắt).
+
 ## [0.2.1] - 2026-12-07
 
 Chỉ sửa lỗi, xem `docs/review-2026-12-07-round2.md`.
