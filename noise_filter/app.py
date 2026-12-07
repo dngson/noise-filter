@@ -186,6 +186,11 @@ def run() -> int:
     root = tk.Tk()
     root.withdraw()
     root.title(texts.APP_NAME)
+    try:
+        from noise_filter.ui import icon
+        root.iconphoto(True, tk.PhotoImage(master=root, file=str(icon.icon_path())))
+    except (tk.TclError, OSError):
+        pass   # a missing logo must never stop the app
     window = SettingsWindow(root, app)
     app.listeners.append(window.sync)
 

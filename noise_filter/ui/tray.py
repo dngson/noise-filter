@@ -7,15 +7,16 @@ import pystray
 from PIL import Image, ImageDraw
 
 from noise_filter.engine.engine import EngineStatus
-from noise_filter.ui import texts
+from noise_filter.ui import icon, texts
 
 FAULTS = (EngineStatus.DEGRADED, EngineStatus.NO_CABLE, EngineStatus.NO_MIC)
 
 
 def make_icon(colour: tuple[int, int, int]) -> Image.Image:
-    img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+    """App logo with a status dot in the bottom-right corner."""
+    img = icon.logo(64).copy()
     d = ImageDraw.Draw(img)
-    d.ellipse((4, 4, 60, 60), fill=colour + (255,), outline=(255, 255, 255, 255), width=3)
+    d.ellipse((42, 42, 63, 63), fill=colour + (255,), outline=(255, 255, 255, 255), width=3)
     return img
 
 
