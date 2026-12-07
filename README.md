@@ -1,41 +1,284 @@
-# noise-filter
+# Lọc tiếng ồn mic (Noise Filter)
 
-Real-time mic noise filter for Windows calls. Mic → DeepFilterNet3 (libDF C API,
-`models/df.dll`, CPU) → VB-Cable "CABLE Input"; call apps pick "CABLE Output".
-Tray app (pystray) + tkinter settings window. User guide: `README_VI.txt`.
+Ứng dụng Windows lọc tiếng ồn khỏi mic **theo thời gian thực** cho **mọi ứng dụng gọi**: Google Meet, Zoom, Zalo, Messenger, Microsoft Teams, Discord, Skype…
 
-Design: `docs/superpowers/specs/2026-12-07-noise-filter-design.md`
-Plan: `docs/superpowers/plans/2026-12-07-noise-filter.md`
+Làm ra cho nhà ở gần quốc lộ: tiếng **xe tải, máy xúc, tàu thuyền, người rao bán dạo** bị lọc đi, người bên kia chỉ nghe thấy giọng bạn.
 
-## Dev setup (Windows, Python 3.12+; developed on 3.14)
+- Chạy hoàn toàn trên máy, **không gửi âm thanh lên mạng**, không cần Internet.
+- **Không dùng camera**, không xin quyền camera.
+- Dùng được với **tai nghe** lẫn **loa/mic laptop**.
+- Nhẹ: trên Intel Core i5 đời 11 chỉ tốn vài % CPU, độ trễ thêm khoảng 40–60 ms (người nghe không nhận ra).
+
+> Lưu ý: giọng người khác nói gần mic (ví dụ người rao) vẫn có thể lọt một phần, vì bộ lọc giữ lại mọi giọng người. Tiếng máy móc, xe cộ, gió, quạt… được lọc gần như sạch.
+
+---
+
+## Mục lục
+
+1. [Cách hoạt động](#1-cách-hoạt-động)
+2. [Yêu cầu](#2-yêu-cầu)
+3. [Cài đặt lần đầu](#3-cài-đặt-lần-đầu)
+4. [Chọn mic trong ứng dụng gọi](#4-chọn-mic-trong-ứng-dụng-gọi)
+5. [Sử dụng hằng ngày](#5-sử-dụng-hằng-ngày)
+6. [Cửa sổ cài đặt](#6-cửa-sổ-cài-đặt)
+7. [Biểu tượng và trạng thái](#7-biểu-tượng-và-trạng-thái)
+8. [Xử lý sự cố](#8-xử-lý-sự-cố)
+9. [Gỡ cài đặt](#9-gỡ-cài-đặt)
+10. [Câu hỏi thường gặp](#10-câu-hỏi-thường-gặp)
+11. [Dành cho người phát triển](#11-dành-cho-người-phát-triển)
+12. [Giấy phép](#12-giấy-phép)
+
+---
+
+## 1. Cách hoạt động
+
+```
+ Mic thật ──► Lọc tiếng ồn (DeepFilterNet3, chạy trên CPU) ──► "CABLE Input"
+                                                                    │  (VB-Cable: mic ảo)
+                                                                    ▼
+                         Meet / Zoom / Zalo… chọn mic ──► "CABLE Output"
+```
+
+Ứng dụng lấy tiếng từ mic thật, lọc bằng mô hình AI miễn phí **DeepFilterNet3**, rồi đưa vào một "dây cáp âm thanh ảo" tên là **VB-Cable**. Ứng dụng gọi chỉ cần chọn đầu ra của dây cáp này (**CABLE Output**) làm mic, nên ứng dụng gọi nào cũng dùng được mà không phải cài thêm gì vào nó.
+
+## 2. Yêu cầu
+
+| Thành phần | Yêu cầu |
+|---|---|
+| Hệ điều hành | Windows 10 hoặc 11, 64-bit |
+| CPU | Intel Core i5 đời 8 trở lên hoặc tương đương (đã thử trên i5-1135G7, i7-1165G7) |
+| Phần mềm phụ | **VB-Cable** (miễn phí), xem bước 3.1 |
+| Dung lượng | Khoảng 100 MB sau khi giải nén (file zip khoảng 50 MB) |
+
+Không cần cài Python hay thứ gì khác.
+
+## 3. Cài đặt lần đầu
+
+### 3.1. Cài VB-Cable (chỉ làm một lần)
+
+1. Vào trang chính thức: <https://vb-audio.com/Cable/>
+2. Bấm nút **Download** màu cam có **logo Windows**, gói **`VBCABLE_Driver_PackXX.zip`** (bản "New Package"). Không tải gói Mac.
+3. **Giải nén** toàn bộ file zip ra một thư mục. Không chạy thẳng bên trong file zip.
+4. Bấm **chuột phải** vào **`VBCABLE_Setup_x64.exe`** rồi chọn **Run as administrator**.
+5. Bấm **Install Driver** và chờ thông báo cài xong.
+6. **Khởi động lại máy.** Bắt buộc: nếu chưa khởi động lại, CABLE sẽ không hoạt động.
+
+Kiểm tra: mở **Settings → System → Sound**. Mục *Input* có **CABLE Output**, mục *Output* có **CABLE Input** là đã cài đúng.
+
+> ⚠️ Sau khi cài VB-Cable, Windows đôi khi tự chọn **CABLE Input** làm loa mặc định, khiến máy **mất tiếng**. Nếu bị vậy, vào **Settings → System → Sound → Output** và chọn lại loa hoặc tai nghe thật của bạn.
+
+### 3.2. Cài Noise Filter
+
+1. Tải **`NoiseFilter.zip`**, ở mục **Releases** của trang GitHub này hoặc từ người gửi cho bạn.
+2. Giải nén vào một thư mục cố định, ví dụ `D:\Apps\NoiseFilter`. Nếu bật "Khởi động cùng Windows" thì đừng để trong thư mục *Downloads* hay *Temp* rồi xoá đi sau.
+3. Mở thư mục **NoiseFilter** và chạy **`NoiseFilter.exe`**.
+4. Nếu Windows hiện màn hình xanh **"Windows đã bảo vệ máy tính của bạn"** (*Windows protected your PC*), bấm **Thông tin bổ sung** (*More info*) rồi **Vẫn chạy** (*Run anyway*).
+   *Ứng dụng không có chữ ký số trả phí nên Windows cảnh báo. Việc này là bình thường và chỉ xảy ra lần đầu.*
+5. Lần chạy đầu, cửa sổ **Lọc tiếng ồn** tự mở ra. Chọn mic của bạn ở ô **Mic của bạn** là xong.
+
+Nội dung thư mục sau khi giải nén:
+
+| File | Dùng để |
+|---|---|
+| `NoiseFilter.exe` | Ứng dụng chính |
+| `NoiseFilterBench.exe` | Kiểm tra máy có đủ mạnh không (xem mục 8) |
+| `README_VI.txt` | Hướng dẫn ngắn |
+| `_internal\` | Thư viện và mô hình AI. **Đừng xoá hay di chuyển riêng.** |
+
+## 4. Chọn mic trong ứng dụng gọi
+
+Trong ứng dụng gọi, đổi **mic (Microphone / Input)** thành **CABLE Output (VB-Audio Virtual Cable)**. **Loa / tai nghe (Speaker / Output) giữ nguyên** như cũ.
+
+| Ứng dụng | Đường đi |
+|---|---|
+| **Google Meet** | Trong cuộc họp: **⋮ (Tuỳ chọn khác) → Cài đặt → Âm thanh → Micrô** |
+| **Zoom** | **Cài đặt (⚙) → Âm thanh → Micrô**. Nên đặt *Khử tiếng ồn nền* (*Suppress background noise*) về **Thấp** để Zoom không lọc chồng lên |
+| **Zalo PC** | Trong cuộc gọi: biểu tượng **⚙ / mũi tên cạnh nút mic** → chọn mic |
+| **Messenger / Facebook (trình duyệt)** | Bấm biểu tượng 🔒 cạnh địa chỉ web → *Quyền micrô*, hoặc trong cuộc gọi: **⚙ Cài đặt → Micrô** |
+| **Microsoft Teams** | **⋯ → Cài đặt → Thiết bị → Micrô**. Nên đặt *Khử tiếng ồn* về **Thấp** hoặc **Tắt** |
+| **Discord** | **Cài đặt người dùng → Giọng nói & Video → Thiết bị đầu vào** |
+
+**Mẹo:** muốn mọi ứng dụng tự dùng mic đã lọc, vào **Settings → System → Sound → Input** và chọn **CABLE Output** làm mic mặc định. Khi đó **phải bật Noise Filter** mỗi lần gọi, vì nếu ứng dụng đang tắt thì mic sẽ im lặng.
+
+## 5. Sử dụng hằng ngày
+
+1. Mở `NoiseFilter.exe`, hoặc bật **Khởi động cùng Windows** để ứng dụng tự chạy.
+2. Một **chấm tròn màu** xuất hiện ở **khay hệ thống** (góc phải dưới, cạnh đồng hồ; có thể nằm trong mũi tên **^**). **Màu xanh lá** nghĩa là đang lọc.
+3. Gọi như bình thường. Người bên kia nghe giọng bạn đã được lọc sạch.
+
+Thao tác với chấm tròn ở khay hệ thống:
+
+| Thao tác | Kết quả |
+|---|---|
+| **Bấm đúp** | Mở cửa sổ cài đặt |
+| **Chuột phải → Tắt lọc / Bật lọc** | Tạm bỏ lọc (tiếng đi thẳng, chưa lọc) hoặc lọc lại |
+| **Chuột phải → Cài đặt…** | Mở cửa sổ cài đặt |
+| **Chuột phải → Thử lại** | Chỉ hiện khi có lỗi; kết nối lại mic và cáp |
+| **Chuột phải → Thoát** | Tắt hẳn ứng dụng |
+
+Đóng cửa sổ cài đặt (dấu **X**) **không** tắt ứng dụng: nó vẫn chạy ở khay hệ thống.
+
+## 6. Cửa sổ cài đặt
+
+| Mục | Ý nghĩa |
+|---|---|
+| **Mic của bạn** | Mic thật cần lọc. Vừa cắm tai nghe mới thì bấm mở danh sách để ứng dụng tìm lại. *Không chọn "CABLE Output" ở đây.* |
+| **Bật lọc tiếng ồn** | Bỏ chọn thì tiếng đi thẳng, không lọc |
+| **Mức lọc** (nhẹ ↔ mạnh) | Mặc định 40. Kéo về **mạnh** nếu vẫn còn ồn; kéo về **nhẹ** nếu giọng bị méo, rè hoặc "như robot" |
+| **Nghe thử (cần tai nghe)** | Nghe lại chính giọng đã lọc của mình. **Chỉ dùng khi đeo tai nghe**: dùng loa sẽ bị hú, nên ứng dụng tự chặn khi phát hiện loa |
+| **Vào / Ra** | Thanh mức âm: **Vào** là mic gốc, **Ra** là sau khi lọc. Khi bạn im lặng mà đường xá ồn, thanh *Vào* nhảy còn thanh *Ra* gần như đứng yên là bộ lọc đang hoạt động tốt |
+| **Khởi động cùng Windows** | Tự chạy khi đăng nhập Windows |
+| **Trạng thái** | Xem mục 7 |
+
+Cài đặt được lưu tự động tại `%APPDATA%\noise-filter\settings.json`.
+
+## 7. Biểu tượng và trạng thái
+
+| Màu chấm | Trạng thái | Cần làm gì |
+|---|---|---|
+| 🟢 Xanh lá | **Đang lọc** | Không cần làm gì |
+| ⚪ Xám | **Đã tắt lọc** | Chuột phải → **Bật lọc** |
+| 🟠 Cam | **Lỗi bộ lọc – đang cho tiếng đi thẳng** | Máy quá tải hoặc vừa thức dậy từ chế độ ngủ. Ứng dụng tự thử lại sau khoảng 10 giây; muốn ngay thì bấm **Thử lại**. Nếu bị thường xuyên, xem mục 8 |
+| 🔴 Đỏ | **Chưa cài VB-Cable** | Cài VB-Cable (mục 3.1) và **khởi động lại máy** |
+| 🔴 Đỏ | **Không tìm thấy mic** | Cắm mic hoặc tai nghe; ứng dụng tự thử lại mỗi 2 giây |
+
+Đưa chuột lên chấm tròn để xem chữ trạng thái.
+
+## 8. Xử lý sự cố
+
+**Người bên kia không nghe thấy gì**
+- Kiểm tra chấm tròn có đang **xanh lá** không.
+- Trong ứng dụng gọi, mic phải là **CABLE Output**, không phải *CABLE Input*.
+- Trong cửa sổ cài đặt, thanh **Vào** phải nhảy khi bạn nói. Nếu không nhảy, chọn lại **Mic của bạn**.
+- Kiểm tra mic có bị tắt tiếng (mute) trong ứng dụng gọi hay bằng phím trên laptop không.
+
+**Máy mất tiếng sau khi cài VB-Cable**
+- Vào **Settings → System → Sound → Output** và chọn lại loa hoặc tai nghe thật.
+
+**Vẫn còn tiếng ồn**
+- Kéo **Mức lọc** về phía **mạnh**.
+- Tiếng **người nói** gần mic (người rao, TV) là giọng người nên có thể lọt một phần; đây là giới hạn của bộ lọc.
+- Để mic gần miệng hơn hoặc dùng tai nghe có mic.
+
+**Giọng bị méo, rè, "như robot" hoặc mất chữ**
+- Kéo **Mức lọc** về phía **nhẹ**.
+- Tắt bớt khử ồn trong chính ứng dụng gọi (Zoom, Teams) để hai bộ lọc không chồng lên nhau.
+
+**Tiếng bị giật, ngắt quãng, hoặc chấm hay chuyển cam**
+- Đóng bớt chương trình nặng (game, render video, nhiều tab Chrome).
+- Cắm sạc và chọn chế độ năng lượng **Best performance** (*Hiệu suất tốt nhất*).
+- Chạy **`NoiseFilterBench.exe`** trong thư mục ứng dụng, chờ khoảng 1 phút. Dòng cuối ghi **Kết quả: ĐẠT** là máy đủ mạnh; **KHÔNG ĐẠT** thì chụp màn hình gửi cho người đưa bạn ứng dụng.
+  (Tiêu chí: mỗi khung 10 ms xử lý xong dưới 5 ms ở mức p99, CPU dưới 25%.)
+
+**Bên kia nghe thấy tiếng vọng của chính họ**
+- Do loa ngoài phát tiếng họ và mic thu lại. **Đeo tai nghe** là hết. Có thể bật thêm khử vọng (*echo cancellation*) trong ứng dụng gọi.
+
+**Không thấy chấm tròn ở khay hệ thống**
+- Bấm mũi tên **^** cạnh đồng hồ. Có thể kéo chấm ra ngoài thanh tác vụ để luôn thấy.
+- Chạy lại `NoiseFilter.exe`. Ứng dụng chỉ chạy một bản nên mở thêm cũng không sinh bản thứ hai.
+
+**Windows chặn không cho chạy**
+- Màn hình SmartScreen: **Thông tin bổ sung → Vẫn chạy**.
+- Phần mềm diệt virus báo nhầm: thêm thư mục NoiseFilter vào danh sách ngoại lệ. Ứng dụng đóng gói bằng PyInstaller nên đôi khi bị báo nhầm.
+
+## 9. Gỡ cài đặt
+
+1. Chuột phải chấm tròn → **Thoát**.
+2. Nếu đã bật *Khởi động cùng Windows*: mở cài đặt và bỏ chọn trước khi thoát. Hoặc vào **Task Manager → Startup apps** và tắt **NoiseFilter**.
+3. Xoá thư mục NoiseFilter và thư mục `%APPDATA%\noise-filter`.
+4. (Tuỳ chọn) Gỡ VB-Cable: chạy lại `VBCABLE_Setup_x64.exe` bằng quyền quản trị, bấm **Remove Driver**, rồi khởi động lại máy.
+
+## 10. Câu hỏi thường gặp
+
+**Có ghi âm hay gửi giọng tôi đi đâu không?**
+Không. Âm thanh chỉ đi từ mic qua bộ lọc vào cáp ảo, ngay trên máy. Ứng dụng không kết nối mạng và không lưu âm thanh.
+
+**Có cần mạng không?**
+Không. Riêng ứng dụng gọi thì vẫn cần mạng như bình thường.
+
+**Có dùng camera không?**
+Không. Ứng dụng chỉ đọc mic.
+
+**Dùng loa laptop được không?**
+Được. Nhưng đeo tai nghe sẽ tốt hơn, vì tiếng người bên kia không lọt lại vào mic, và có thể dùng *Nghe thử*.
+
+**Ứng dụng gọi đã có khử ồn rồi, cần app này làm gì?**
+Khử ồn có sẵn của nhiều ứng dụng (nhất là Zalo, Messenger) yếu với tiếng ồn lớn, liên tục như xe tải hay máy xúc. App này dùng một mô hình AI chuyên lọc tiếng ồn và áp dụng cho mọi ứng dụng cùng lúc.
+
+**Tốn pin không?**
+Một chút: khoảng vài % CPU khi chạy. Không gọi thì bấm **Tắt lọc** hoặc **Thoát**.
+
+**Có chạy trên Mac hay Linux không?**
+Hiện chỉ hỗ trợ Windows.
+
+---
+
+## 11. Dành cho người phát triển
+
+### Kiến trúc
+
+- **Bộ lọc:** DeepFilterNet3 qua C API của libDF (`models/df.dll`, v0.5.6), gọi bằng `ctypes`. Âm thanh mono 48 kHz, float32, khung 480 mẫu (10 ms).
+- **Âm thanh:** `sounddevice` (PortAudio, WASAPI có `auto_convert`). Mic → luồng worker → vòng đệm (`FrameRing`) → **CABLE Input**.
+- **Độ bền:**
+  - Tự thử lại khi thiếu cáp hoặc mic (mỗi 2 giây).
+  - Watchdog phát hiện luồng âm thanh bị treo.
+  - Khi bộ lọc lỗi hoặc quá tải thì cho tiếng đi thẳng và tự phục hồi (chờ 10 giây, lần sau gấp đôi).
+- **Giao diện:** biểu tượng khay `pystray` chạy trên luồng riêng, cửa sổ cài đặt `tkinter`. Callback của khay đi qua hàng đợi và được xử lý trên luồng tk.
+- **Khác:** mutex đảm bảo chỉ chạy một bản; khởi động cùng Windows qua khoá `HKCU\...\Run`.
+
+| Thư mục / file | Nội dung |
+|---|---|
+| `noise_filter/engine/` | `denoiser.py` (bọc df.dll), `pipeline.py` (lọc từng khung, phục hồi), `engine.py` (luồng, vòng đệm, trạng thái), `devices.py` (tìm mic và CABLE), `smoke.py` |
+| `noise_filter/ui/` | `tray.py`, `settings_window.py`, `texts.py` (mọi chữ tiếng Việt), `autostart.py`, `single_instance.py` |
+| `noise_filter/app.py` | Điều phối giữa cài đặt và engine, điểm khởi động `run()` |
+| `noise_filter/bench.py` | Đo hiệu năng |
+| `models/` | `df.dll`, `DeepFilterNet3_onnx.tar.gz`, giấy phép |
+| `packaging/`, `noise_filter.spec`, `build.ps1` | Đóng gói PyInstaller |
+| `docs/superpowers/` | Thiết kế và kế hoạch triển khai |
+
+### Cài môi trường (Windows, Python 3.12+, phát triển trên 3.14)
 
 ```powershell
 py -3.14 -m venv .venv
 .\.venv\Scripts\python -m pip install -e ".[dev]"
 ```
 
-`models/` must contain `df.dll` (libDF v0.5.6 C API, built with the `capi` feature)
-and `DeepFilterNet3_onnx.tar.gz`.
-
-## Run
+### Chạy
 
 ```powershell
-.\.venv\Scripts\python -m noise_filter              # tray app
-.\.venv\Scripts\python -m noise_filter --bench 10   # CPU/latency bench
-.\.venv\Scripts\python -m noise_filter.engine.smoke 5 --monitor
+.\.venv\Scripts\python -m noise_filter                          # ứng dụng ở khay hệ thống
+.\.venv\Scripts\python -m noise_filter --bench 10               # đo CPU/độ trễ trong 10 giây
+.\.venv\Scripts\python -m noise_filter.engine.smoke 5 --monitor # chạy engine 5 giây, in thống kê
 ```
 
-## Tests
+### Test
 
 ```powershell
 .\.venv\Scripts\python -m pytest
 ```
 
-## Build the zip
+### Đóng gói
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build.ps1
 ```
 
-Produces `dist/NoiseFilter/` (`NoiseFilter.exe`, `NoiseFilterBench.exe`, `README_VI.txt`)
-and `dist/NoiseFilter.zip`. Unsigned: SmartScreen warns on first run.
+Script chạy test rồi PyInstaller, tạo ra `dist\NoiseFilter\` (`NoiseFilter.exe`, `NoiseFilterBench.exe`, `README_VI.txt`) và `dist\NoiseFilter.zip`. Bản build không ký số nên SmartScreen cảnh báo ở lần chạy đầu.
+
+### Build lại `df.dll` (khi cần nâng cấp DeepFilterNet)
+
+Cần Rust (đã dùng rustc 1.100). Chi tiết ở [spike/RESULT.md](spike/RESULT.md).
+
+```bash
+git clone --depth 1 --branch v0.5.6 https://github.com/Rikorose/DeepFilterNet.git
+cd DeepFilterNet
+cargo update -p time      # crate `time` cũ không build được với rustc mới
+cargo rustc --release -p deep_filter --features capi --lib --crate-type cdylib
+# -> target/release/df.dll : chép vào models/df.dll
+#    mô hình: models/DeepFilterNet3_onnx.tar.gz trong cùng repo
+```
+
+## 12. Giấy phép
+
+- Mô hình và thư viện **DeepFilterNet** © Hendrik Schröter, giấy phép **MIT / Apache-2.0** (`models/LICENSE-MIT`, `models/LICENSE-APACHE`).
+- **VB-Cable** là phần mềm *donationware* của VB-Audio, cài riêng và không đóng gói kèm.
