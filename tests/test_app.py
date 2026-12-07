@@ -1,0 +1,98 @@
+from noise_filter.app import App
+from noise_filter.config import Settings, load_settings, save_settings
+from noise_filter.engine.devices import Device
+from noise_filter.engine.engine import EngineStatus
+from noise_filter.ui import texts
+from noise_filter.ui.texts import STATUS_COLOUR, STATUS_TEXT
+from tests.fakes import FakeEngine
+
+HEADPHONES = lambda: Device(5, "Headphones (Realtek(R) Audio)")
+SPEAKERS = lambda: Device(4, "Speakers (Realtek(R) Audio)")
+
+
+class FakeAutostart:
+    def __init__(self): self.calls = []
+    def set_enabled(self, on, exe_path): self.calls.append(on)
+
+
+def make(tmp_path, output=HEADPHONES, engine=None):
+    eng = engine or FakeEngine()
+    auto = FakeAutostart()
+    app = App(eng, tmp_path / "s.json", output_device=output, autostart=auto, exe_path="x.exe")
+    return app, eng, auto
+
+
+def in_order(calls, *expected):
+    it = iter(calls)
+    return all(e in it for e in expected)
+
+
+def test_app_applies_and_saves_settings(tmp_path):
+    app, eng, _ = make(tmp_path)
+    app.on_change(Settings(filter_enabled=False, atten_db=70.0))
+    assert in_order(eng.calls, ("set_enabled", False), ("set_atten_db", 70.0))
+    assert load_settings(tmp_path / "s.json").atten_db == 70.0
+
+
+def test_start_applies_saved_settings_then_starts(tmp_path):
+    save_settings(Settings(input_device="USB Mic", atten_db=55.0), tmp_path / "s.json")
+    app, eng, _ = make(tmp_path)
+    app.start()
+    assert in_order(eng.calls, ("set_enabled", True), ("set_atten_db", 55.0), ("start", "USB Mic"))
+
+
+def test_monitor_on_speaker_warns_and_stays_off(tmp_path):
+    app, eng, _ = make(tmp_path, output=SPEAKERS)
+    app.on_change(Settings(monitor=True))
+    assert ("set_monitor", True) not in eng.calls
+    assert app.warning == texts.MONITOR_SPEAKER_WARNING
+    assert app.settings.monitor is False and load_settings(tmp_path / "s.json").monitor is False
+
+
+def test_monitor_on_headphones_turns_on(tmp_path):
+    app, eng, _ = make(tmp_path)
+    app.on_change(Settings(monitor=True))
+    assert ("set_monitor", True) in eng.calls and app.warning is None
+
+
+def test_input_change_restarts_engine_on_new_mic(tmp_path):
+    app, eng, _ = make(tmp_path)
+    app.start()
+    app.on_change(Settings(input_device="USB Mic"))
+    assert eng.calls[-1] == ("start", "USB Mic")
+
+
+def test_autostart_only_written_on_change(tmp_path):
+    app, eng, auto = make(tmp_path)
+    app.on_change(Settings(atten_db=50.0))
+    assert auto.calls == []
+    app.on_change(Settings(autostart=True))
+    assert auto.calls == [True]
+
+
+def test_toggle_filter(tmp_path):
+    app, eng, _ = make(tmp_path)
+    app.toggle_filter()
+    assert app.settings.filter_enabled is False and ("set_enabled", False) in eng.calls
+
+
+def test_every_status_has_text_and_colour():
+    assert set(STATUS_TEXT) == set(EngineStatus) and set(STATUS_COLOUR) == set(EngineStatus)
+    assert STATUS_TEXT[EngineStatus.FILTERING] == "Đang lọc"
+    assert STATUS_TEXT[EngineStatus.NO_CABLE] == "Chưa cài VB-Cable"
+
+
+def test_input_label_falls_back_to_resolved_mic_when_engine_has_none(tmp_path):
+    eng = FakeEngine()
+    eng.current_input = lambda: None
+    app = App(eng, tmp_path / "s.json", output_device=HEADPHONES, autostart=FakeAutostart(),
+              exe_path="x.exe", resolve_input=lambda saved: Device(1, "Microphone Array"))
+    assert app.input_label() == "Microphone Array"
+
+
+def test_input_label_is_none_when_no_mic_anywhere(tmp_path):
+    eng = FakeEngine()
+    eng.current_input = lambda: None
+    app = App(eng, tmp_path / "s.json", output_device=HEADPHONES,
+              autostart=FakeAutostart(), exe_path="x.exe", resolve_input=lambda saved: None)
+    assert app.input_label() is None

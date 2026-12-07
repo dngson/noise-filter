@@ -1,0 +1,47 @@
+"""Every Vietnamese string the UI shows."""
+from noise_filter.engine.engine import EngineStatus
+
+APP_NAME = "Lọc tiếng ồn"
+
+STATUS_TEXT = {
+    EngineStatus.FILTERING: "Đang lọc",
+    EngineStatus.BYPASS: "Đã tắt lọc",
+    EngineStatus.DEGRADED: "Lỗi bộ lọc – đang cho tiếng đi thẳng",
+    EngineStatus.NO_CABLE: "Chưa cài VB-Cable",
+    EngineStatus.NO_MIC: "Không tìm thấy mic",
+    EngineStatus.STOPPED: "Đã dừng",
+}
+
+# Tray icon colours (RGB)
+STATUS_COLOUR = {
+    EngineStatus.FILTERING: (46, 160, 67),    # green
+    EngineStatus.BYPASS: (140, 140, 140),     # grey
+    EngineStatus.DEGRADED: (230, 140, 20),    # orange
+    EngineStatus.NO_CABLE: (210, 40, 40),     # red
+    EngineStatus.NO_MIC: (210, 40, 40),       # red
+    EngineStatus.STOPPED: (140, 140, 140),    # grey
+}
+
+CABLE_GUIDE = ("Chưa có mic ảo VB-Cable. Tải và cài từ trang chính thức, "
+               "khởi động lại máy, rồi mở lại app.")
+CABLE_LINK = "Mở trang tải VB-Cable"
+MONITOR_SPEAKER_WARNING = "Bạn đang dùng loa – Nghe thử sẽ gây hú. Hãy cắm tai nghe."
+CALL_APP_HINT = "Trong app gọi (Meet, Zoom, Zalo…), chọn mic “CABLE Output”."
+
+MENU_ENABLE = "Bật lọc"
+MENU_DISABLE = "Tắt lọc"
+MENU_SETTINGS = "Cài đặt…"
+MENU_QUIT = "Thoát"
+MENU_RETRY = "Thử lại"
+
+LABEL_MIC = "Mic của bạn"
+LABEL_FILTER = "Bật lọc tiếng ồn"
+LABEL_ATTEN = "Mức lọc"
+LABEL_ATTEN_LOW = "nhẹ"
+LABEL_ATTEN_HIGH = "mạnh"
+LABEL_MONITOR = "Nghe thử (cần tai nghe)"
+LABEL_LEVEL_IN = "Vào"
+LABEL_LEVEL_OUT = "Ra"
+LABEL_AUTOSTART = "Khởi động cùng Windows"
+LABEL_STATUS = "Trạng thái"
+LABEL_NO_MIC_ITEM = "(không có mic)"

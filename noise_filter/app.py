@@ -1,0 +1,140 @@
+"""App controller: settings <-> engine, plus the real entry point `run()`."""
+from __future__ import annotations
+
+import queue
+import sys
+from dataclasses import replace
+from pathlib import Path
+from typing import Callable
+
+from noise_filter.config import Settings, default_settings_path, load_settings, save_settings
+from noise_filter.engine import devices
+from noise_filter.ui import autostart as autostart_mod
+from noise_filter.ui import texts
+
+
+class App:
+    def __init__(self, engine, settings_path: Path, *,
+                 output_device: Callable = devices.default_output_device,
+                 autostart=autostart_mod, exe_path: str | None = None,
+                 resolve_input: Callable = devices.resolve_input):
+        self.engine = engine
+        self.path = Path(settings_path)
+        self.first_run = not self.path.exists()
+        self.settings = load_settings(self.path)
+        self.warning: str | None = None
+        self._output_device = output_device
+        self._autostart = autostart
+        self._exe = exe_path or sys.executable
+        self._resolve_input = resolve_input
+        self._started = False
+        self.listeners: list[Callable[[], None]] = []
+
+    def start(self) -> None:
+        self.settings = self._apply(replace(self.settings))
+        self.engine.start(self.settings.input_device)
+        self._started = True
+
+    def on_change(self, s: Settings) -> None:
+        prev = self.settings
+        s = self._apply(replace(s))
+        if self._started and s.input_device != prev.input_device:
+            self.engine.start(s.input_device)
+        if s.autostart != prev.autostart:
+            try:
+                self._autostart.set_enabled(s.autostart, self._exe)
+            except OSError:
+                s.autostart = prev.autostart
+        self.settings = s
+        try:
+            save_settings(s, self.path)
+        except OSError:
+            pass   # settings still apply for this session
+        for fn in list(self.listeners):
+            fn()
+
+    def input_label(self) -> str | None:
+        """The mic to show: the open one, else the one the engine would pick (it may not be open yet)."""
+        current = self.engine.current_input()
+        if current:
+            return current
+        try:
+            dev = self._resolve_input(self.settings.input_device)
+        except Exception:
+            dev = None
+        return dev.name if dev else None
+
+    def toggle_filter(self) -> None:
+        self.on_change(replace(self.settings, filter_enabled=not self.settings.filter_enabled))
+
+    def retry(self) -> None:
+        self.engine.retry()
+
+    def quit(self) -> None:
+        self.engine.stop()
+
+    def _apply(self, s: Settings) -> Settings:
+        self.engine.set_enabled(s.filter_enabled)
+        self.engine.set_atten_db(s.atten_db)
+        self.warning = None
+        if s.monitor:
+            try:
+                out = self._output_device()
+            except Exception:
+                out = None
+            if out is not None and devices.looks_like_speaker(out.name):
+                self.warning = texts.MONITOR_SPEAKER_WARNING
+                s.monitor = False
+        self.engine.set_monitor(s.monitor)
+        return s
+
+
+def run() -> int:
+    from noise_filter.ui import single_instance
+    if not single_instance.acquire():
+        return 0
+
+    import tkinter as tk
+
+    from noise_filter.engine.denoiser import DfNativeDenoiser, dll_path, model_path
+    from noise_filter.engine.engine import AudioEngine, EngineStatus
+    from noise_filter.ui.settings_window import SettingsWindow
+    from noise_filter.ui.tray import Tray
+
+    engine = AudioEngine(lambda: DfNativeDenoiser(dll_path(), model_path()))
+    app = App(engine, default_settings_path())
+    app.start()
+
+    root = tk.Tk()
+    root.withdraw()
+    root.title(texts.APP_NAME)
+    window = SettingsWindow(root, app)
+    app.listeners.append(window.sync)
+
+    # pystray calls back on its own thread; everything that touches tk or the app goes through here.
+    jobs: queue.Queue = queue.Queue()
+
+    def pump() -> None:
+        while True:
+            try:
+                jobs.get_nowait()()
+            except queue.Empty:
+                break
+        tray.refresh(engine.status())
+        root.after(100, pump)
+
+    def shutdown() -> None:
+        tray.stop()
+        app.quit()
+        root.destroy()
+
+    tray = Tray(app, post=jobs.put, open_settings=window.show, quit=shutdown)
+    tray.start()
+    if app.first_run or engine.status() in (EngineStatus.NO_CABLE, EngineStatus.NO_MIC):
+        window.show()
+    root.after(100, pump)
+    try:
+        root.mainloop()
+    finally:
+        engine.stop()
+    return 0

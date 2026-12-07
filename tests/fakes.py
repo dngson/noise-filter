@@ -53,3 +53,21 @@ class StepClock:
             self.t += self.durations[i] / 1000.0
         self.calls += 1
         return self.t
+
+
+class FakeEngine:
+    """Records every AudioEngine call as (name, arg)."""
+    def __init__(self, status=None):
+        from noise_filter.engine.engine import EngineStatus
+        self.calls = []
+        self._status = status or EngineStatus.FILTERING
+
+    def start(self, name): self.calls.append(("start", name))
+    def stop(self): self.calls.append(("stop", None))
+    def set_enabled(self, on): self.calls.append(("set_enabled", on))
+    def set_atten_db(self, db): self.calls.append(("set_atten_db", db))
+    def set_monitor(self, on): self.calls.append(("set_monitor", on))
+    def retry(self): self.calls.append(("retry", None))
+    def status(self): return self._status
+    def levels(self): return (-90.0, -90.0)
+    def current_input(self): return "Microphone (Realtek Audio)"

@@ -1,0 +1,52 @@
+"""System tray icon (pystray, detached thread)."""
+from __future__ import annotations
+
+from typing import Callable
+
+import pystray
+from PIL import Image, ImageDraw
+
+from noise_filter.engine.engine import EngineStatus
+from noise_filter.ui import texts
+
+FAULTS = (EngineStatus.DEGRADED, EngineStatus.NO_CABLE, EngineStatus.NO_MIC)
+
+
+def make_icon(colour: tuple[int, int, int]) -> Image.Image:
+    img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.ellipse((4, 4, 60, 60), fill=colour + (255,), outline=(255, 255, 255, 255), width=3)
+    return img
+
+
+class Tray:
+    def __init__(self, app, post: Callable[[Callable[[], None]], None],
+                 open_settings: Callable[[], None], quit: Callable[[], None]):
+        self._app = app
+        self._post = post
+        self._status: EngineStatus | None = None
+        menu = pystray.Menu(
+            pystray.MenuItem(lambda _: texts.MENU_DISABLE if app.settings.filter_enabled else texts.MENU_ENABLE,
+                             lambda: post(app.toggle_filter)),
+            pystray.MenuItem(texts.MENU_SETTINGS, lambda: post(open_settings), default=True),
+            pystray.MenuItem(texts.MENU_RETRY, lambda: post(app.retry),
+                             visible=lambda _: self._status in FAULTS),
+            pystray.Menu.SEPARATOR,
+            pystray.MenuItem(texts.MENU_QUIT, lambda: post(quit)),
+        )
+        self._icon = pystray.Icon("noise-filter", make_icon(texts.STATUS_COLOUR[EngineStatus.STOPPED]),
+                                  texts.APP_NAME, menu)
+
+    def start(self) -> None:
+        self._icon.run_detached()
+
+    def stop(self) -> None:
+        self._icon.stop()
+
+    def refresh(self, status: EngineStatus) -> None:
+        if status is self._status:
+            return
+        self._status = status
+        self._icon.icon = make_icon(texts.STATUS_COLOUR[status])
+        self._icon.title = f"{texts.APP_NAME} – {texts.STATUS_TEXT[status]}"
+        self._icon.update_menu()
