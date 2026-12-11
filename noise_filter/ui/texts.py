@@ -29,6 +29,9 @@ CABLE_GUIDE = ("Chưa có mic ảo VB-Cable. Tải và cài từ trang chính th
 CABLE_LINK = "Mở trang tải VB-Cable"
 MONITOR_SPEAKER_WARNING = "Bạn đang dùng loa – Nghe thử sẽ gây hú. Hãy cắm tai nghe."
 MONITOR_DEVICE_CHANGED = "Thiết bị nghe đã đổi nên Nghe thử đã tự tắt. Cắm tai nghe rồi bật lại."
+SPEAKER_IS_CABLE_WARNING = ("Bạn sẽ không nghe thấy gì: Windows đang phát âm thanh vào cáp ảo CABLE. "
+                            "Hãy chọn Output là loa hoặc tai nghe.")
+SOUND_SETTINGS_LINK = "Mở cài đặt âm thanh"
 CALL_APP_HINT = "Trong Meet, Zoom, Zalo…, chọn mic"
 CABLE_OUTPUT_NAME = "CABLE Output"
 

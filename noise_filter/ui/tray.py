@@ -26,6 +26,7 @@ class Tray:
         self._app = app
         self._post = post
         self._status: EngineStatus | None = None
+        self._speaker_warned = False
         menu = pystray.Menu(
             pystray.MenuItem(lambda _: texts.MENU_DISABLE if app.settings.filter_enabled else texts.MENU_ENABLE,
                              lambda: post(app.toggle_filter)),
@@ -43,6 +44,17 @@ class Tray:
 
     def stop(self) -> None:
         self._icon.stop()
+
+    def speaker_warning(self, active: bool) -> None:
+        """Windows notification when sound starts going into the cable (the window may be closed)."""
+        if active == self._speaker_warned:
+            return
+        self._speaker_warned = active
+        if active:
+            try:
+                self._icon.notify(texts.SPEAKER_IS_CABLE_WARNING, texts.APP_NAME)
+            except Exception:
+                pass   # notifications are optional; the window still shows the warning
 
     def refresh(self, status: EngineStatus) -> None:
         if status is self._status:

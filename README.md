@@ -209,6 +209,8 @@ Cài đặt được lưu tự động tại `%APPDATA%\noise-filter\settings.js
 
 **Máy mất tiếng sau khi cài VB-Cable**
 - Vào **Settings → System → Sound → Output** và chọn lại loa hoặc tai nghe thật.
+- Khi Noise Filter đang chạy, nó tự báo nếu Windows đang phát âm thanh vào cáp ảo.
+- Có thể bị lại khi rút tai nghe hoặc ngắt tai nghe Bluetooth. Khi đó vào **Settings → System → Sound → More sound settings → Playback**, chuột phải loa thật và chọn **Set as Default Device**.
 
 **Vẫn còn tiếng ồn**
 - Kéo **Mức lọc** về phía **mạnh**.

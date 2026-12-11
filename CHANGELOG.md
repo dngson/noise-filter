@@ -13,6 +13,7 @@ Số phiên bản nằm ở một chỗ duy nhất: `noise_filter/__init__.py` (
 
 ### Mới
 - Khử tiếng vọng khi dùng loa ngoài ([#1](https://github.com/dngson/noise-filter/issues/1)): công tắc "Khử tiếng vọng", mặc định bật. Giảm mạnh tiếng loa lọt vào mic; thỉnh thoảng vẫn có thể lọt một mẩu nhỏ 1–2 giây.
+- Cảnh báo khi Windows đang phát âm thanh vào cáp ảo (loa mặc định là **CABLE Input**), khiến bạn không nghe thấy gì: hiện thông báo Windows và khung màu cam trong cửa sổ cài đặt, kèm link mở cài đặt âm thanh.
 
 ## [0.3.0] - 2026-12-07
 

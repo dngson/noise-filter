@@ -1,11 +1,12 @@
 """Settings window (tkinter). Closing it hides it; the tray keeps running.
 
-Layout, top to bottom: status card, then one card per topic (mic + meters,
+Layout, top to bottom: status card, a warning when Windows plays into the cable, then one card per topic (mic + meters,
 filter on/off + level in %, echo cancellation, monitor + its warning, how to use it in a call),
 then the autostart box.
 """
 from __future__ import annotations
 
+import os
 import tkinter as tk
 import webbrowser
 from dataclasses import replace
@@ -99,6 +100,7 @@ class SettingsWindow:
         body.pack(fill="both", expand=True)
 
         self._build_status(body)
+        self._build_speaker_warning(body)
         self._build_mic(body)
         self._build_filter(body)
         self._build_echo(body)
@@ -141,6 +143,17 @@ class SettingsWindow:
         self.status = self._label(row, font=("Segoe UI Semibold", 11))
         self.status.pack(side="left")
         self.retry_btn = ttk.Button(c, text=texts.MENU_RETRY, command=self.app.retry)
+
+    def _build_speaker_warning(self, body) -> None:
+        """Not packed here: sync() shows it above the mic card only while it applies."""
+        self.speaker_box = tk.Frame(body, bg="#fff4e5", highlightbackground="#f3d3a6",
+                                    highlightthickness=1, padx=14, pady=10)
+        self._label(self.speaker_box, "⚠ " + texts.SPEAKER_IS_CABLE_WARNING, font=SMALL, fg="#8a4300",
+                    wraplength=WRAP, justify="left").pack(anchor="w")
+        link = tk.Label(self.speaker_box, text=texts.SOUND_SETTINGS_LINK, fg="#0b5cad", bg="#fff4e5",
+                        cursor="hand2", font=("Segoe UI Semibold", 10, "underline"))
+        link.pack(anchor="w", pady=(4, 0))
+        link.bind("<Button-1>", lambda e: os.startfile("ms-settings:sound"))
 
     def _build_mic(self, body) -> None:
         c = self.mic_card = self._card(body)
@@ -280,6 +293,10 @@ class SettingsWindow:
             self.warn_box.pack(fill="x", pady=(10, 0))
         else:
             self.warn_box.pack_forget()
+        if self.app.cable_is_speaker:
+            self.speaker_box.pack(fill="x", pady=(0, 12), before=self.mic_card)
+        else:
+            self.speaker_box.pack_forget()
         self._show_level()
 
     def _show_level(self) -> None:

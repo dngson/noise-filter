@@ -4,22 +4,27 @@ from __future__ import annotations
 import os
 import queue
 import sys
+import time
 import traceback
 from dataclasses import replace
 from pathlib import Path
 from typing import Callable
 
 from noise_filter.config import Settings, default_settings_path, load_settings, save_settings
-from noise_filter.engine import devices
+from noise_filter.engine import devices, win_default
 from noise_filter.ui import autostart as autostart_mod
 from noise_filter.ui import texts
+
+SPEAKER_CHECK_S = 2.0
 
 
 class App:
     def __init__(self, engine, settings_path: Path, *,
                  output_device: Callable = devices.default_output_device,
                  autostart=autostart_mod, exe_path: str | None = None,
-                 resolve_input: Callable = devices.resolve_input):
+                 resolve_input: Callable = devices.resolve_input,
+                 default_outputs: Callable = win_default.default_output_names,
+                 clock: Callable[[], float] = time.monotonic):
         self.engine = engine
         self.path = Path(settings_path)
         self.first_run = not self.path.exists()
@@ -30,6 +35,10 @@ class App:
         self._exe = exe_path or sys.executable
         self._resolve_input = resolve_input
         self._started = False
+        self._default_outputs = default_outputs
+        self._clock = clock
+        self._next_speaker_check = 0.0
+        self.cable_is_speaker = False   # Windows plays into the cable: the user hears nothing
         self.listeners: list[Callable[[], None]] = []
 
     def start(self) -> None:
@@ -91,8 +100,25 @@ class App:
 
     def poll(self) -> None:
         """Called on the UI thread every tick: picks up changes the engine made on its own."""
+        self._check_speaker()
         if self.engine.take_monitor_dropped() and self.settings.monitor:
             self.on_change(replace(self.settings, monitor=False), warning=texts.MONITOR_DEVICE_CHANGED)
+
+    def _check_speaker(self) -> None:
+        now = self._clock()
+        if now < self._next_speaker_check:
+            return
+        self._next_speaker_check = now + SPEAKER_CHECK_S
+        try:
+            names = self._default_outputs()
+        except Exception:
+            names = []
+        # "CABLE Input" and "CABLE In 16ch" are both ends of the virtual cable.
+        is_cable = any("CABLE" in n for n in names)
+        if is_cable != self.cable_is_speaker:
+            self.cable_is_speaker = is_cable
+            for fn in list(self.listeners):
+                fn()
 
     def toggle_filter(self) -> None:
         self.on_change(replace(self.settings, filter_enabled=not self.settings.filter_enabled))
@@ -205,6 +231,7 @@ def run() -> int:
             if single_instance.show_requested(show_event):
                 window.show()
             tray.refresh(engine.status())
+            tray.speaker_warning(app.cable_is_speaker)
         finally:
             root.after(100, pump)
 
