@@ -106,6 +106,7 @@ class App:
     def _apply(self, s: Settings) -> Settings:
         self.engine.set_enabled(s.filter_enabled)
         self.engine.set_atten_db(s.atten_db)
+        self.engine.set_echo_cancel(s.echo_cancel)
         self.warning = None
         if s.monitor:
             try:

@@ -1,7 +1,7 @@
 """Settings window (tkinter). Closing it hides it; the tray keeps running.
 
 Layout, top to bottom: status card, then one card per topic (mic + meters,
-filter on/off + level in %, monitor + its warning, how to use it in a call),
+filter on/off + level in %, echo cancellation, monitor + its warning, how to use it in a call),
 then the autostart box.
 """
 from __future__ import annotations
@@ -101,6 +101,7 @@ class SettingsWindow:
         self._build_status(body)
         self._build_mic(body)
         self._build_filter(body)
+        self._build_echo(body)
         self._build_monitor(body)
         self._build_call(body)
 
@@ -190,23 +191,39 @@ class SettingsWindow:
         self._label(hints, texts.LABEL_ATTEN_LOW, font=SMALL, fg=MUTED).pack(side="left")
         self._label(hints, texts.LABEL_ATTEN_HIGH, font=SMALL, fg=MUTED).pack(side="right")
 
-    def _build_monitor(self, body) -> None:
+    def _switch_card(self, body, title: str, hint: str, label: str) -> tuple[tk.Frame, tk.BooleanVar, Switch]:
+        """A card with a title, a one-line hint and a switch on the right."""
         c = self._card(body)
         head = tk.Frame(c, bg=CARD)
         head.pack(fill="x")
         col = tk.Frame(head, bg=CARD)
         col.pack(side="left", fill="x", expand=True)
-        self._label(col, texts.SECTION_MONITOR, font=TITLE).pack(anchor="w")
-        self._label(col, texts.MONITOR_HINT, font=SMALL, fg=MUTED).pack(anchor="w")
-        self.monitor = tk.BooleanVar()
-        Switch(head, self.monitor, self._changed, texts.LABEL_MONITOR).pack(side="right")
+        self._label(col, title, font=TITLE).pack(anchor="w")
+        self._label(col, hint, font=SMALL, fg=MUTED).pack(anchor="w")
+        var = tk.BooleanVar()
+        switch = Switch(head, var, self._changed, label)
+        switch.pack(side="right")
+        return c, var, switch
 
-        self.warn_box = tk.Frame(c, bg="#fff4e5", highlightbackground="#f3d3a6",
-                                 highlightthickness=1, padx=10, pady=8)
-        self.warn_text = self._label(self.warn_box, font=SMALL, fg="#8a4300",
-                                     wraplength=WRAP - 30, justify="left")
-        self._label(self.warn_box, "⚠", font=SMALL, fg="#8a4300").pack(side="left", anchor="n", padx=(0, 6))
-        self.warn_text.pack(side="left")
+    def _warning_box(self, parent) -> tuple[tk.Frame, tk.Label]:
+        """An orange box for a warning; the caller packs it when there is one."""
+        box = tk.Frame(parent, bg="#fff4e5", highlightbackground="#f3d3a6",
+                       highlightthickness=1, padx=10, pady=8)
+        text = self._label(box, font=SMALL, fg="#8a4300", wraplength=WRAP - 30, justify="left")
+        self._label(box, "⚠", font=SMALL, fg="#8a4300").pack(side="left", anchor="n", padx=(0, 6))
+        text.pack(side="left")
+        return box, text
+
+    def _build_echo(self, body) -> None:
+        c, self.echo, self.echo_switch = self._switch_card(
+            body, texts.SECTION_ECHO, texts.ECHO_HINT, texts.LABEL_ECHO)
+        self.echo_warn_box, text = self._warning_box(c)
+        text.configure(text=texts.ECHO_WARNING)
+
+    def _build_monitor(self, body) -> None:
+        c, self.monitor, _ = self._switch_card(
+            body, texts.SECTION_MONITOR, texts.MONITOR_HINT, texts.LABEL_MONITOR)
+        self.warn_box, self.warn_text = self._warning_box(c)
 
     def _build_call(self, body) -> None:
         c = self._card(body)
@@ -254,6 +271,7 @@ class SettingsWindow:
         self.mic.set(self.app.input_label() or texts.LABEL_NO_MIC_ITEM)
         self.enabled.set(s.filter_enabled)
         self.pct.set(db_to_pct(s.atten_db))
+        self.echo.set(s.echo_cancel)
         self.monitor.set(s.monitor)
         self.autostart.set(s.autostart)
         warning = self.app.warning or ""
@@ -294,6 +312,7 @@ class SettingsWindow:
         s = replace(self.app.settings,
                     filter_enabled=bool(self.enabled.get()),
                     atten_db=round(pct_to_db(float(self.pct.get())), 1),
+                    echo_cancel=bool(self.echo.get()),
                     monitor=bool(self.monitor.get()),
                     autostart=bool(self.autostart.get()))
         self._show_level()
@@ -306,6 +325,10 @@ class SettingsWindow:
         i, o = self.app.engine.levels()
         self.level_in["value"] = i + 90
         self.level_out["value"] = o + 90
+        if self.app.engine.echo_failed():
+            self.echo_warn_box.pack(fill="x", pady=(10, 0))
+        else:
+            self.echo_warn_box.pack_forget()
         st = self.app.engine.status()
         if st is not self._shown_status:
             self._shown_status = st

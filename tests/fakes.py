@@ -62,12 +62,15 @@ class FakeEngine:
         self.calls = []
         self._status = status or EngineStatus.FILTERING
         self.monitor_dropped = False
+        self.echo_broken = False
 
     def start(self, name): self.calls.append(("start", name))
     def stop(self): self.calls.append(("stop", None))
     def set_enabled(self, on): self.calls.append(("set_enabled", on))
     def set_atten_db(self, db): self.calls.append(("set_atten_db", db))
     def set_monitor(self, on): self.calls.append(("set_monitor", on))
+    def set_echo_cancel(self, on): self.calls.append(("set_echo_cancel", on))
+    def echo_failed(self): return self.echo_broken
     def retry(self): self.calls.append(("retry", None))
     def status(self): return self._status
     def levels(self): return (-90.0, -90.0)
@@ -76,3 +79,49 @@ class FakeEngine:
     def take_monitor_dropped(self):
         dropped, self.monitor_dropped = self.monitor_dropped, False
         return dropped
+
+
+class FakeEcho:
+    """Echo canceller that subtracts the reference from the mic."""
+    def process(self, mic, ref):
+        return mic - ref
+
+    def reset(self):
+        pass
+
+
+class BoomEcho(FakeEcho):
+    def process(self, mic, ref):
+        raise RuntimeError("x")
+
+
+class FakeCapture:
+    def __init__(self, on_audio):
+        self.on_audio = on_audio
+        self.closed = False
+        self.alive = True
+
+    def is_alive(self):
+        return self.alive
+
+    def close(self):
+        self.closed = True
+
+
+class FakeLoopback:
+    """Stands in for open_loopback; feed() plays something on the 'speakers'."""
+    def __init__(self, fail=False):
+        self.fail = fail
+        self.opened = []
+
+    def __call__(self, on_audio):
+        if self.fail:
+            raise OSError("no loopback")
+        self.opened.append(FakeCapture(on_audio))
+        return self.opened[-1]
+
+    def live(self):
+        return [c for c in self.opened if not c.closed]
+
+    def feed(self, value, frames=10):
+        self.live()[0].on_audio(np.full(480 * frames, value, np.float32))

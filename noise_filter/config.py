@@ -19,6 +19,7 @@ class Settings:
     monitor: bool = False
     autostart: bool = False
     shortcuts_for: str = ""   # exe path the Start Menu/Desktop shortcuts point to
+    echo_cancel: bool = True
 
 
 def default_settings_path() -> Path:

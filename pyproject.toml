@@ -9,6 +9,8 @@ dependencies = [
   "pystray",
   "pillow",
   "psutil",
+  "pywebrtc-audio",
+  "PyAudioWPatch",
 ]
 
 [project.optional-dependencies]

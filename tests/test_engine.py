@@ -1,10 +1,12 @@
+import threading
 import time
 
 import numpy as np
 import pytest
 
+from noise_filter.engine import engine as engine_module
 from noise_filter.engine.engine import AudioEngine, EngineStatus
-from tests.fakes import Boom, Halver
+from tests.fakes import Boom, BoomEcho, FakeEcho, FakeLoopback, Halver
 from tests.test_devices import APIS, DEVS
 
 ONES = np.ones(480, np.float32)
@@ -389,3 +391,143 @@ def test_hung_denoiser_passes_audio_through_and_reports_degraded(make):
     finally:
         gate.set()
     assert wait_for(lambda: e.status() is EngineStatus.FILTERING)
+
+
+# ---- echo cancellation ------------------------------------------------------
+
+def echo_engine(make, loopback=None, canceller=FakeEcho, speaker=lambda: "spk-1", **kw):
+    loopback = loopback or FakeLoopback()
+    e, s, _ = make(echo_factory=canceller, loopback=loopback, render_id=speaker, **kw)
+    return e, s, loopback
+
+
+def send_mic(e, s):
+    for _ in range(10):
+        s.push(ONES)
+    return pull_until_nonzero(e, s)
+
+
+def test_echo_is_removed_before_denoiser(make):
+    e, s, lb = echo_engine(make)
+    e.start(None)
+    lb.feed(0.25)
+    assert np.allclose(send_mic(e, s), 0.375)
+    assert not e.echo_failed()
+
+
+def test_echo_runs_with_noise_filter_off(make):
+    e, s, lb = echo_engine(make)
+    e.set_enabled(False)
+    e.start(None)
+    lb.feed(0.25)
+    assert np.allclose(send_mic(e, s), 0.75)
+
+
+def test_echo_off_leaves_mic_alone(make):
+    e, s, lb = echo_engine(make)
+    e.start(None)
+    lb.feed(0.25)
+    e.set_echo_cancel(False)
+    assert not lb.live()
+    assert np.allclose(send_mic(e, s), 0.5)
+    e.set_echo_cancel(True)
+    assert len(lb.live()) == 1
+
+
+def test_stop_closes_the_speaker_capture(make):
+    e, s, lb = echo_engine(make)
+    e.start(None)
+    e.stop()
+    assert lb.opened and not lb.live()
+
+
+def test_loopback_failure_keeps_mic_flowing(make):
+    e, s, _ = echo_engine(make, loopback=FakeLoopback(fail=True))
+    e.start(None)
+    assert np.allclose(send_mic(e, s), 0.5)
+    assert e.echo_failed()
+    assert e.status() is EngineStatus.FILTERING
+    e.set_echo_cancel(False)
+    assert not e.echo_failed()
+
+
+def test_canceller_crash_keeps_mic_flowing(make):
+    e, s, _ = echo_engine(make, canceller=BoomEcho)
+    e.start(None)
+    assert np.allclose(send_mic(e, s), 0.5)
+    assert e.echo_failed()
+    assert e.status() is EngineStatus.FILTERING
+
+
+def test_new_default_speaker_reopens_loopback(make, monkeypatch):
+    monkeypatch.setattr(engine_module, "ECHO_CHECK_S", 0.02)
+    speaker = ["speakers"]
+    e, s, lb = echo_engine(make, speaker=lambda: speaker[0])
+    e.start(None)
+    first = lb.live()[0]
+    speaker[0] = "headphones"
+    assert wait_for(lambda: first.closed and len(lb.live()) == 1)
+    time.sleep(0.1)
+    assert len(lb.opened) == 2   # no reopening while nothing changes
+
+
+def test_loopback_is_retried_until_it_works(make, monkeypatch):
+    monkeypatch.setattr(engine_module, "ECHO_CHECK_S", 0.02)
+    lb = FakeLoopback(fail=True)
+    e, s, _ = echo_engine(make, loopback=lb)
+    e.start(None)
+    assert e.echo_failed()
+    lb.fail = False
+    assert wait_for(lambda: lb.live() and not e.echo_failed())
+
+
+def test_monitor_playback_is_not_cancelled_from_the_voice(make):
+    # The monitor plays the user's own voice on the default output, which is also
+    # the echo reference: cancelling then would remove the voice itself.
+    e, s, lb = echo_engine(make)
+    e.start(None)
+    e.set_monitor(True)
+    assert len(s.live("out")) == 2
+    lb.feed(0.25)
+    assert np.allclose(send_mic(e, s), 0.5)
+
+
+def test_slow_speaker_retry_does_not_stall_the_mic(make, monkeypatch):
+    # Opening the capture takes 50-380 ms; the cable buffer only holds 30 ms.
+    monkeypatch.setattr(engine_module, "ECHO_CHECK_S", 0.02)
+    retrying, release, calls = threading.Event(), threading.Event(), []
+
+    def slow_loopback(on_audio):
+        calls.append(1)
+        if len(calls) > 1:
+            retrying.set()
+            release.wait(3.0)
+        raise OSError("no loopback")
+
+    e, s, _ = echo_engine(make, loopback=slow_loopback)
+    e.start(None)
+    try:
+        assert retrying.wait(2.0)
+        for _ in range(10):
+            s.push(ONES)
+        assert np.allclose(pull_until_nonzero(e, s, timeout=0.5), 0.5)
+    finally:
+        release.set()
+
+
+def test_capture_that_dies_is_reopened(make, monkeypatch):
+    monkeypatch.setattr(engine_module, "ECHO_CHECK_S", 0.02)
+    e, s, lb = echo_engine(make)
+    e.start(None)
+    first = lb.live()[0]
+    first.alive = False   # e.g. the speaker's format was changed in Sound settings
+    assert wait_for(lambda: first.closed and len(lb.live()) == 1)
+
+
+def test_capture_that_dies_and_cannot_reopen_is_reported(make, monkeypatch):
+    monkeypatch.setattr(engine_module, "ECHO_CHECK_S", 0.02)
+    e, s, lb = echo_engine(make)
+    e.start(None)
+    lb.fail = True
+    lb.live()[0].alive = False
+    assert wait_for(e.echo_failed)

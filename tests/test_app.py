@@ -158,3 +158,9 @@ def test_log_file_is_created_and_trimmed(tmp_path):
     f.close()
     text = path.read_text(encoding="utf-8")
     assert "x" * 500 not in text and "Noise Filter" in text
+
+
+def test_start_turns_echo_cancel_on_by_default(tmp_path):
+    app, eng, _ = make(tmp_path)
+    app.start()
+    assert in_order(eng.calls, ("set_echo_cancel", True), ("start", None))

@@ -6,6 +6,14 @@ datas = [
     ("models/LICENSE-APACHE", "models"),
     ("models/LICENSE-MIT", "models"),
 ]
+
+from importlib.metadata import distribution
+
+# Licenses must travel with the binaries we hand out.
+for name in ("pywebrtc-audio", "PyAudioWPatch"):
+    datas += [(str(f.locate()), f"licenses/{name}") for f in distribution(name).files
+              if "licenses" in f.parts]
+datas += [("packaging/licenses/PortAudio/LICENSE.txt", "licenses/PortAudio")]
 app_datas = datas + [("noise_filter/ui/assets/icon.png", "noise_filter/ui/assets")]
 hidden = ["pystray._win32"]
 
