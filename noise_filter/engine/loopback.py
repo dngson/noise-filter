@@ -12,6 +12,7 @@ from noise_filter.engine import FRAME, SAMPLE_RATE
 
 MAX_BACKLOG = SAMPLE_RATE // 5   # 200 ms; more means the reference has fallen behind
 KEEP = FRAME * 3                 # what stays after trimming
+SETTLE = 100                     # reads (1 s) over which the backlog is watched
 
 
 class Capture(Protocol):
@@ -23,12 +24,14 @@ class ReferenceBuffer:
     """Samples from the loopback thread, handed to the worker one mic frame at a time.
 
     Windows sends nothing while the speakers are silent, so a short read is
-    padded with zeros.
+    padded with zeros. A backlog that never drains below KEEP within a second
+    is pure delay, left over from a hiccup or clock drift, and is dropped.
     """
 
     def __init__(self):
         self._data = np.zeros(0, np.float32)
         self._lock = threading.Lock()
+        self._low, self._reads = MAX_BACKLOG, 0   # smallest backlog seen, over how many reads
 
     def push(self, samples: np.ndarray) -> None:
         with self._lock:
@@ -41,11 +44,18 @@ class ReferenceBuffer:
             n = min(FRAME, len(self._data))
             frame[:n] = self._data[:n]
             self._data = self._data[n:]
+            self._low = min(self._low, len(self._data))
+            self._reads += 1
+            if self._reads >= SETTLE:
+                if self._low > KEEP:
+                    self._data = self._data[self._low - FRAME:]
+                self._low, self._reads = MAX_BACKLOG, 0
         return frame
 
     def clear(self) -> None:
         with self._lock:
             self._data = np.zeros(0, np.float32)
+            self._low, self._reads = MAX_BACKLOG, 0
 
     def __len__(self) -> int:
         with self._lock:

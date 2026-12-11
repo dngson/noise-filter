@@ -136,3 +136,30 @@ def test_bad_block_does_not_kill_the_capture(fake_pyaudio):
     open_loopback(explode)
     callback = fake_pyaudio.instances[0].stream.kw["stream_callback"]
     assert callback(np.zeros(960, np.float32).tobytes(), 480, None, 0) == (None, 0)
+
+
+def test_backlog_that_never_drains_is_pulled_back():
+    # A hiccup leaves 150 ms queued; the reference would stay that late for the rest of the call.
+    b = ReferenceBuffer()
+    b.push(np.ones(480 * 15, np.float32))
+    for _ in range(200):
+        b.push(np.ones(480, np.float32))
+        b.pull()
+    assert len(b) <= 480 * 3
+
+
+def test_bursty_delivery_loses_nothing():
+    b = ReferenceBuffer()
+    b.push(np.arange(1, 481 * 1, dtype=np.float32)[:480])
+    sent, got = [np.arange(1, 481, dtype=np.float32)], []
+    next_value = 481
+    for i in range(600):
+        if i % 4 == 3:   # four blocks arrive together every 40 ms
+            block = np.arange(next_value, next_value + 480 * 4, dtype=np.float32)
+            next_value += 480 * 4
+            sent.append(block)
+            b.push(block)
+        got.append(b.pull())
+    heard = np.concatenate(got)
+    heard = heard[heard != 0]
+    assert np.array_equal(heard, np.concatenate(sent)[:len(heard)])
