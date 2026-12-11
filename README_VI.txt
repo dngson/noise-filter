@@ -63,6 +63,8 @@ Lưu ý: giọng người khác nói gần mic (người rao, TV) có thể lọ
                    mới thì mở lại danh sách để ứng dụng tìm.
    - Bật lọc     : bỏ chọn thì tiếng đi thẳng, không lọc.
    - Mức lọc     : còn ồn thì kéo về "mạnh"; giọng méo/rè thì kéo về "nhẹ".
+   - Khử tiếng vọng : bật sẵn. Giữ bật khi dùng loa ngoài để bên kia không
+                   nghe lại giọng họ.
    - Nghe thử    : nghe lại giọng đã lọc. CHỈ dùng khi đeo tai nghe.
                    Nếu rút tai nghe ra, Nghe thử tự tắt để tiếng không phát ra loa.
    - Vào / Ra    : thanh mức âm trước và sau khi lọc.
@@ -94,7 +96,9 @@ Lưu ý: giọng người khác nói gần mic (người rao, TV) có thể lọ
    * Giọng méo, rè, như robot: kéo "Mức lọc" về nhẹ; tắt bớt khử ồn trong
      ứng dụng gọi.
 
-   * Bên kia nghe tiếng vọng của chính họ: đeo tai nghe.
+   * Bên kia nghe tiếng vọng của chính họ: bật "Khử tiếng vọng"; loa trong
+     ứng dụng gọi phải là loa mặc định của Windows. Vẫn còn thì vặn nhỏ loa
+     hoặc đeo tai nghe.
 
    * Tiếng bị giật, ngắt quãng, hoặc chấm hay chuyển cam:
      - Đóng bớt chương trình nặng, cắm sạc, chọn chế độ "Best performance".

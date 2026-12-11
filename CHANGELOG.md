@@ -9,6 +9,11 @@ Phiên bản theo dạng `MAJOR.MINOR.PATCH` ([Semantic Versioning](https://semv
 Khi còn `0.x.y`, ứng dụng vẫn đang thử nghiệm (beta).
 Số phiên bản nằm ở một chỗ duy nhất: `noise_filter/__init__.py` (`__version__`). Mỗi bản phát hành có tag git `vMAJOR.MINOR.PATCH`.
 
+## [Chưa phát hành]
+
+### Mới
+- Khử tiếng vọng khi dùng loa ngoài ([#1](https://github.com/dngson/noise-filter/issues/1)): công tắc "Khử tiếng vọng", mặc định bật. Giảm mạnh tiếng loa lọt vào mic; thỉnh thoảng vẫn có thể lọt một mẩu nhỏ 1–2 giây.
+
 ## [0.3.0] - 2026-12-07
 
 ### Mới

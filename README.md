@@ -43,10 +43,10 @@ Làm ra cho nhà ở gần quốc lộ: tiếng **xe tải, máy xúc, tàu thuy
 ## 1. Cách hoạt động
 
 ```
- Mic thật ──► Lọc tiếng ồn (DeepFilterNet3, chạy trên CPU) ──► "CABLE Input"
-                                                                    │  (VB-Cable: mic ảo)
-                                                                    ▼
-                         Meet / Zoom / Zalo… chọn mic ──► "CABLE Output"
+ Mic thật ──► Khử tiếng vọng ──► Lọc tiếng ồn (DeepFilterNet3) ──► "CABLE Input"
+                    ▲                                                │  (VB-Cable: mic ảo)
+              Tiếng đang phát ra loa                                 ▼
+                              Meet / Zoom / Zalo… chọn mic ──► "CABLE Output"
 ```
 
 Ứng dụng lấy tiếng từ mic thật, lọc bằng mô hình AI miễn phí **DeepFilterNet3**, rồi đưa vào một "dây cáp âm thanh ảo" tên là **VB-Cable**. Ứng dụng gọi chỉ cần chọn đầu ra của dây cáp này (**CABLE Output**) làm mic, nên ứng dụng gọi nào cũng dùng được mà không phải cài thêm gì vào nó.
@@ -74,7 +74,7 @@ Số đo thực tế trên Intel Core i7-1165G7: mỗi khung 10 ms âm thanh l�
 |---|---|
 | **Tai nghe có mic** (có dây hoặc USB) | ⭐ **Tốt nhất.** Mic gần miệng, tiếng bên kia không lọt lại vào mic, dùng được *Nghe thử* |
 | Mic rời USB đặt gần miệng | Tốt |
-| Mic + loa sẵn có của laptop | Dùng được. Ngồi gần máy, có thể bị vọng tiếng bên kia |
+| Mic + loa sẵn có của laptop | Dùng được, bật **Khử tiếng vọng**. Thỉnh thoảng vẫn có thể lọt một chút tiếng vọng |
 | Tai nghe **Bluetooth** | Dùng được, nhưng mic Bluetooth chất lượng thấp (chế độ đàm thoại) và mở chậm hơn. Nên ưu tiên tai nghe có dây |
 
 ### 2.3. Cài đặt trong Noise Filter
@@ -93,7 +93,7 @@ Số đo thực tế trên Intel Core i7-1165G7: mỗi khung 10 ms âm thanh l�
 - **Mic:** `CABLE Output`. **Loa:** giữ loa hoặc tai nghe thật.
 - **Khử tiếng ồn có sẵn của app gọi:** đặt **Thấp** hoặc **Tắt** (Zoom, Teams, Discord *Krisp*, Meet *Lọc tiếng ồn*). Hai bộ lọc chồng nhau dễ làm giọng bị méo hoặc mất chữ.
 - **Tự điều chỉnh âm lượng mic** (*Automatically adjust microphone volume*): nên tắt nếu thấy âm lượng lúc to lúc nhỏ.
-- **Khử tiếng vọng** (*echo cancellation*): giữ bật nếu dùng loa ngoài.
+- **Khử tiếng vọng** (*echo cancellation*) của app gọi: giữ bật nếu dùng loa ngoài. Nó thường không đủ khi mic là CABLE Output, nên hãy bật cả **Khử tiếng vọng** trong Noise Filter.
 
 ### 2.5. Cài đặt Windows
 
@@ -180,6 +180,7 @@ Cửa sổ chia thành các khung, từ trên xuống:
 | **Micro → Tiếng vào / Sau khi lọc** | Thanh mức âm: **Tiếng vào** là mic gốc, **Sau khi lọc** là tiếng gửi đi. Khi bạn im lặng mà đường xá ồn, thanh *Tiếng vào* nhảy còn thanh *Sau khi lọc* gần như đứng yên là bộ lọc đang hoạt động tốt |
 | **Lọc tiếng ồn** (công tắc) | Tắt thì tiếng đi thẳng, không lọc |
 | **Mức lọc** (0–100%) | Mặc định 33%. Kéo về **Mạnh** nếu vẫn còn ồn; kéo về **Nhẹ** nếu giọng bị méo, rè hoặc "như robot" |
+| **Khử tiếng vọng** (công tắc) | Mặc định bật. Bỏ tiếng loa ngoài lọt vào mic để bên kia không nghe lại giọng họ. Tạm ngưng trong lúc đang *Nghe thử*. Nếu ứng dụng không nghe được tiếng loa, khung này hiện cảnh báo màu cam và mic vẫn chạy bình thường |
 | **Nghe thử** (công tắc) | Nghe lại chính giọng đã lọc của mình. **Chỉ dùng khi đeo tai nghe**: dùng loa sẽ bị hú, nên ứng dụng tự chặn và hiện cảnh báo màu cam ngay bên dưới |
 | **Dùng trong cuộc gọi** | Nhắc chọn mic **CABLE Output** trong ứng dụng gọi. Nếu chưa cài VB-Cable, chỗ này hiện hướng dẫn và link tải |
 | **Khởi động cùng Windows** | Tự chạy khi đăng nhập Windows |
@@ -225,7 +226,9 @@ Cài đặt được lưu tự động tại `%APPDATA%\noise-filter\settings.js
   (Tiêu chí: mỗi khung 10 ms xử lý xong dưới 5 ms ở mức p99, CPU dưới 25%.)
 
 **Bên kia nghe thấy tiếng vọng của chính họ**
-- Do loa ngoài phát tiếng họ và mic thu lại. **Đeo tai nghe** là hết. Có thể bật thêm khử vọng (*echo cancellation*) trong ứng dụng gọi.
+- Do loa ngoài phát tiếng họ và mic thu lại. Bật **Khử tiếng vọng** trong cửa sổ cài đặt.
+- Loa của ứng dụng gọi phải trùng với **loa mặc định của Windows** (*Settings → System → Sound → Output*), vì ứng dụng nghe tiếng từ loa đó để khử.
+- Vẫn còn nghe thấy: vặn nhỏ loa. **Đeo tai nghe** là hết hẳn.
 
 **Không thấy chấm tròn ở khay hệ thống**
 - Bấm mũi tên **^** cạnh đồng hồ. Có thể kéo chấm ra ngoài thanh tác vụ để luôn thấy.
@@ -245,7 +248,7 @@ Cài đặt được lưu tự động tại `%APPDATA%\noise-filter\settings.js
 ## 10. Câu hỏi thường gặp
 
 **Có ghi âm hay gửi giọng tôi đi đâu không?**
-Không. Âm thanh chỉ đi từ mic qua bộ lọc vào cáp ảo, ngay trên máy. Ứng dụng không kết nối mạng và không lưu âm thanh.
+Không. Âm thanh chỉ đi từ mic qua bộ lọc vào cáp ảo, ngay trên máy. Khi bật **Khử tiếng vọng**, ứng dụng nghe cả tiếng đang phát ra loa để biết cần bỏ gì khỏi mic. Ứng dụng không kết nối mạng và không lưu âm thanh.
 
 **Có cần mạng không?**
 Không. Riêng ứng dụng gọi thì vẫn cần mạng như bình thường.
@@ -254,7 +257,7 @@ Không. Riêng ứng dụng gọi thì vẫn cần mạng như bình thường.
 Không. Ứng dụng chỉ đọc mic.
 
 **Dùng loa laptop được không?**
-Được. Nhưng đeo tai nghe sẽ tốt hơn, vì tiếng người bên kia không lọt lại vào mic, và có thể dùng *Nghe thử*.
+Được, giữ **Khử tiếng vọng** bật. Đeo tai nghe vẫn tốt hơn, vì không còn tiếng vọng nào, và có thể dùng *Nghe thử*.
 
 **Ứng dụng gọi đã có khử ồn rồi, cần app này làm gì?**
 Khử ồn có sẵn của nhiều ứng dụng (nhất là Zalo, Messenger) yếu với tiếng ồn lớn, liên tục như xe tải hay máy xúc. App này dùng một mô hình AI chuyên lọc tiếng ồn và áp dụng cho mọi ứng dụng cùng lúc.
@@ -282,7 +285,7 @@ Hiện chỉ hỗ trợ Windows.
 
 | Thư mục / file | Nội dung |
 |---|---|
-| `noise_filter/engine/` | `denoiser.py` (bọc df.dll), `pipeline.py` (lọc từng khung, phục hồi), `engine.py` (luồng, vòng đệm, trạng thái), `devices.py` (tìm mic và CABLE), `smoke.py` |
+| `noise_filter/engine/` | `denoiser.py` (bọc df.dll), `pipeline.py` (lọc từng khung, phục hồi), `engine.py` (luồng, vòng đệm, trạng thái), `echo.py` (khử vọng WebRTC AEC3), `loopback.py` (thu tiếng loa), `devices.py` (tìm mic và CABLE), `smoke.py` |
 | `noise_filter/ui/` | `tray.py`, `settings_window.py`, `texts.py` (mọi chữ tiếng Việt), `autostart.py`, `single_instance.py` |
 | `noise_filter/app.py` | Điều phối giữa cài đặt và engine, điểm khởi động `run()` |
 | `noise_filter/bench.py` | Đo hiệu năng |
@@ -338,4 +341,5 @@ cargo rustc --release -p deep_filter --features capi --lib --crate-type cdylib
 ## 12. Giấy phép
 
 - Mô hình và thư viện **DeepFilterNet** © Hendrik Schröter, giấy phép **MIT / Apache-2.0** (`models/LICENSE-MIT`, `models/LICENSE-APACHE`).
+- **pywebrtc-audio** (khử vọng, dựa trên WebRTC của Google) và **PyAudioWPatch** (thu tiếng loa): giấy phép **Apache-2.0**.
 - **VB-Cable** là phần mềm *donationware* của VB-Audio, cài riêng và không đóng gói kèm.
