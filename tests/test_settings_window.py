@@ -92,3 +92,24 @@ def test_warning_box_only_when_there_is_a_warning(ui):
     win.sync()
     assert win.warn_box.winfo_manager()
     assert win.warn_text.cget("text") == texts.MONITOR_SPEAKER_WARNING
+
+
+def test_echo_switch_saves_the_choice(ui):
+    win, app, eng, tmp_path = ui
+    assert win.echo.get() is True
+    win.echo_switch.toggle()
+    assert ("set_echo_cancel", False) in eng.calls
+    assert load_settings(tmp_path / "s.json").echo_cancel is False
+
+
+def test_echo_warning_follows_the_engine(ui):
+    win, app, eng, _ = ui
+    win._visible = True
+    win._tick()
+    assert not win.echo_warn_box.winfo_manager()
+    eng.echo_broken = True
+    win._tick()
+    assert win.echo_warn_box.winfo_manager()
+    eng.echo_broken = False
+    win._tick()
+    assert not win.echo_warn_box.winfo_manager()

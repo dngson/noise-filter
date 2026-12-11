@@ -62,3 +62,15 @@ def test_unwritable_strings_give_defaults(tmp_path, field):
     p = tmp_path / "s.json"
     p.write_text('{"%s": "Mic\\ud800"}' % field, encoding="utf-8")   # JSON escape for a lone surrogate
     assert load_settings(p) == Settings()
+
+
+def test_echo_cancel_is_on_for_settings_saved_before_it_existed(tmp_path):
+    p = tmp_path / "s.json"
+    p.write_text('{"filter_enabled": false}', encoding="utf-8")
+    assert load_settings(p).echo_cancel is True
+
+
+def test_echo_cancel_roundtrip(tmp_path):
+    p = tmp_path / "s.json"
+    save_settings(Settings(echo_cancel=False), p)
+    assert load_settings(p).echo_cancel is False

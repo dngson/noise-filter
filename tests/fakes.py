@@ -62,12 +62,15 @@ class FakeEngine:
         self.calls = []
         self._status = status or EngineStatus.FILTERING
         self.monitor_dropped = False
+        self.echo_broken = False
 
     def start(self, name): self.calls.append(("start", name))
     def stop(self): self.calls.append(("stop", None))
     def set_enabled(self, on): self.calls.append(("set_enabled", on))
     def set_atten_db(self, db): self.calls.append(("set_atten_db", db))
     def set_monitor(self, on): self.calls.append(("set_monitor", on))
+    def set_echo_cancel(self, on): self.calls.append(("set_echo_cancel", on))
+    def echo_failed(self): return self.echo_broken
     def retry(self): self.calls.append(("retry", None))
     def status(self): return self._status
     def levels(self): return (-90.0, -90.0)
