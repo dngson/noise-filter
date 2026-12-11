@@ -259,6 +259,12 @@ Không. Ứng dụng chỉ đọc mic.
 **Dùng loa laptop được không?**
 Được, giữ **Khử tiếng vọng** bật. Đeo tai nghe vẫn tốt hơn, vì không còn tiếng vọng nào, và có thể dùng *Nghe thử*.
 
+**Loa của tôi tên khác, ứng dụng có nhận được không?**
+Được, tên gì cũng được: loa laptop, tai nghe Bluetooth, loa màn hình, loa USB… Ứng dụng tự dùng loa mà Windows đang chọn. Bạn đổi loa giữa cuộc gọi thì ứng dụng đổi theo, không cần chỉnh gì.
+
+**Chọn "CABLE Input" làm loa được không?**
+Không nên. Đó không phải loa thật mà là đầu vào của "dây cáp ảo" VB-Cable: tiếng chạy vào dây cáp nên bạn **không nghe thấy gì**, và **Khử tiếng vọng** cũng không hoạt động. Vào **Settings → System → Sound → Output** rồi chọn lại loa hoặc tai nghe thật.
+
 **Ứng dụng gọi đã có khử ồn rồi, cần app này làm gì?**
 Khử ồn có sẵn của nhiều ứng dụng (nhất là Zalo, Messenger) yếu với tiếng ồn lớn, liên tục như xe tải hay máy xúc. App này dùng một mô hình AI chuyên lọc tiếng ồn và áp dụng cho mọi ứng dụng cùng lúc.
 
