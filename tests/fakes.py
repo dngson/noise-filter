@@ -76,3 +76,45 @@ class FakeEngine:
     def take_monitor_dropped(self):
         dropped, self.monitor_dropped = self.monitor_dropped, False
         return dropped
+
+
+class FakeEcho:
+    """Echo canceller that subtracts the reference from the mic."""
+    def process(self, mic, ref):
+        return mic - ref
+
+    def reset(self):
+        pass
+
+
+class BoomEcho(FakeEcho):
+    def process(self, mic, ref):
+        raise RuntimeError("x")
+
+
+class FakeCapture:
+    def __init__(self, on_audio):
+        self.on_audio = on_audio
+        self.closed = False
+
+    def close(self):
+        self.closed = True
+
+
+class FakeLoopback:
+    """Stands in for open_loopback; feed() plays something on the 'speakers'."""
+    def __init__(self, fail=False):
+        self.fail = fail
+        self.opened = []
+
+    def __call__(self, on_audio):
+        if self.fail:
+            raise OSError("no loopback")
+        self.opened.append(FakeCapture(on_audio))
+        return self.opened[-1]
+
+    def live(self):
+        return [c for c in self.opened if not c.closed]
+
+    def feed(self, value, frames=10):
+        self.live()[0].on_audio(np.full(480 * frames, value, np.float32))

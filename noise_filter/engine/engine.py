@@ -1,4 +1,5 @@
-"""AudioEngine: mic -> FramePipeline -> VB-Cable (+ optional monitor). The only API the UI uses."""
+"""AudioEngine: mic -> echo canceller -> FramePipeline -> VB-Cable (+ optional monitor).
+The only API the UI uses."""
 from __future__ import annotations
 
 import queue
@@ -14,12 +15,15 @@ from noise_filter.engine import FRAME, SAMPLE_RATE
 from noise_filter.engine import devices as dev
 from noise_filter.engine.devices import Device
 from noise_filter.engine.denoiser import Denoiser
+from noise_filter.engine.echo import EchoCanceller, WebRtcEchoCanceller
+from noise_filter.engine.loopback import Capture, ReferenceBuffer, default_render_id, open_loopback
 from noise_filter.engine.pipeline import FramePipeline, PipelineState
 
 RETRY_S = 2.0
 TARGET_DEPTH = 3
 MAX_DEPTH = 8
 MAX_QUEUED = 50   # input blocks waiting for the worker (~0.5 s); older audio is useless
+ECHO_CHECK_S = 2.0   # how often to look for a new default speaker, or retry a failed capture
 
 
 class EngineStatus(Enum):
@@ -130,11 +134,21 @@ class AudioEngine:
                  query: Callable | None = None, hostapis: Callable | None = None,
                  schedule: Callable[[float, Callable[[], None]], Any] = _default_schedule,
                  stall_s: float = 1.5, refresh: Callable[[], None] | None = None,
-                 hang_s: float = 1.0):
+                 hang_s: float = 1.0,
+                 echo_factory: Callable[[], EchoCanceller] | None = None,
+                 loopback: Callable[[Callable[[np.ndarray], None]], Capture] | None = None,
+                 render_id: Callable[[], str | None] | None = None):
         self._factory = denoiser_factory
         if refresh is None:   # injected device lists come with nothing to refresh
             refresh = dev.refresh if query is None else (lambda: None)
         self._refresh = refresh
+        if query is None:     # real devices: use the real speaker capture too
+            echo_factory = echo_factory or WebRtcEchoCanceller
+            loopback = loopback or open_loopback
+            render_id = render_id or default_render_id
+        self._echo_factory = echo_factory
+        self._loopback = loopback
+        self._render_id = render_id or (lambda: None)
         self._streams = stream_factory or SoundDeviceStreams()
         self._dev_kw = {k: v for k, v in (("query", query), ("hostapis", hostapis)) if v is not None}
         self._schedule = schedule
@@ -164,6 +178,14 @@ class AudioEngine:
         self._last_frame = 0.0
         self._processed = 0
         self._busy_since = 0.0   # when the worker entered the denoiser; 0 when not in it
+        self._echo_on = True
+        self._echo: EchoCanceller | None = None
+        self._capture: Capture | None = None
+        self._reference = ReferenceBuffer()
+        self._speaker: str | None = None   # default speaker when the capture was opened
+        self._capture_failed = False
+        self._echo_crashed = False
+        self._echo_checked = 0.0
 
     # ---- public API -------------------------------------------------------
     def start(self, input_name: str | None) -> None:
@@ -216,6 +238,19 @@ class AudioEngine:
             elif not on and self._mon is not None:
                 self._safe_close(self._mon)
                 self._mon = None
+
+    def set_echo_cancel(self, on: bool) -> None:
+        with self._lock:
+            self._echo_on = bool(on)
+            if not on:
+                self._close_echo()
+                self._capture_failed = self._echo_crashed = False
+            elif self._in is not None and self._capture is None:
+                self._open_echo()
+
+    def echo_failed(self) -> bool:
+        """True while echo cancellation is on but the mic is going out without it."""
+        return self._echo_on and self._running and (self._capture_failed or self._echo_crashed)
 
     def take_monitor_dropped(self) -> bool:
         """True once after the monitor turned itself off because the default output changed."""
@@ -317,6 +352,59 @@ class AudioEngine:
         self._last_frame = time.monotonic()
         if self._monitor:
             self._open_monitor()
+        if self._echo_on:
+            self._open_echo()
+
+    def _open_echo(self) -> None:
+        """Start capturing the speakers. On failure the mic simply goes through untouched."""
+        self._close_echo()
+        if self._loopback is None or self._echo_factory is None:
+            return
+        self._echo_checked = time.monotonic()
+        try:
+            self._speaker = self._render_id()
+            echo = self._echo_factory()
+            self._capture = self._loopback(self._reference.push)
+        except Exception:
+            self._capture_failed = True
+            return
+        self._capture_failed = False
+        self._echo = echo
+
+    def _close_echo(self) -> None:
+        self._echo = None
+        capture, self._capture = self._capture, None
+        if capture is not None:
+            self._safe_close(capture)
+        self._reference.clear()
+
+    def _check_echo(self) -> None:
+        if time.monotonic() - self._echo_checked < ECHO_CHECK_S:
+            return
+        with self._lock:
+            if not (self._running and self._echo_on and self._in is not None):
+                return
+            self._echo_checked = time.monotonic()
+            speaker = self._render_id()
+            moved = speaker is not None and speaker != self._speaker
+            if moved or self._echo is None:
+                self._open_echo()
+
+    def _cancel_echo(self, frame: np.ndarray) -> np.ndarray:
+        echo = self._echo
+        if echo is None:
+            return frame
+        reference = self._reference.pull()
+        if self._mon is not None:   # the speakers are playing this very voice back
+            return frame
+        try:
+            out = echo.process(frame, reference)
+        except Exception:
+            self._echo = None
+            self._echo_crashed = True
+            return frame
+        self._echo_crashed = False
+        return out
 
     def _open_monitor(self) -> None:
         out = dev.default_output_device(**self._dev_kw)
@@ -368,6 +456,7 @@ class AudioEngine:
                 if s is not None:
                     self._safe_close(s)
             self._in = self._out = self._mon = None
+            self._close_echo()
         finally:
             self._closing = False
         self._cable_ring.clear()
@@ -412,6 +501,7 @@ class AudioEngine:
     def _work(self) -> None:
         pending = np.zeros(0, np.float32)
         while self._running:
+            self._check_echo()
             try:
                 chunk = self._q.get(timeout=0.1)
             except queue.Empty:
@@ -424,7 +514,8 @@ class AudioEngine:
                 pipeline = self._pipeline
                 self._busy_since = time.monotonic()
                 try:
-                    out = pipeline.process(np.ascontiguousarray(frame)) if pipeline else frame
+                    frame = self._cancel_echo(np.ascontiguousarray(frame))
+                    out = pipeline.process(frame) if pipeline else frame
                 except Exception:   # never let the worker die: a dead worker means a silent cable
                     out = frame
                 finally:
