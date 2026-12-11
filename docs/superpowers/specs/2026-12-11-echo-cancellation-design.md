@@ -57,7 +57,7 @@ Mic thật ──► Khử vọng (WebRTC, pywebrtc-audio) ──► Lọc ồn 
 
 ## 6. Tiêu chí thành công
 
-- Chạy lại bài đo ở mục 1: đoạn loa phát, sau vài giây đầu, giảm ít nhất 20 dB so với -33 dBFS.
+- Chạy lại bài đo ở mục 1: đoạn loa phát, sau vài giây đầu, giảm ít nhất 40 dB so với -33 dBFS (tức dưới -73 dBFS, gần như không nghe thấy).
 - Người dùng nghe bản ghi lúc vừa nói vừa phát video: giọng vẫn rõ.
 - Gọi thử bằng loa ngoài: bên kia không nghe vọng.
 - Test cũ vẫn đạt; có test tự động cho phần khử vọng và trường hợp lỗi.
@@ -74,4 +74,4 @@ Cấu trúc mã, bộ đệm, cách canh độ trễ, cách phát hiện loa m�
 
 ## 9. Quyết định do Claude đề xuất
 
-Công tắc mặc định bật; khử vọng độc lập với lọc ồn; mốc 20 dB; hành vi khi lỗi.
+Công tắc mặc định bật; khử vọng độc lập với lọc ồn; hành vi khi lỗi. Mốc giảm 40 dB do người dùng yêu cầu nâng (đề xuất ban đầu 20 dB).
