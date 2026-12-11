@@ -350,5 +350,5 @@ cargo rustc --release -p deep_filter --features capi --lib --crate-type cdylib
 ## 12. Giấy phép
 
 - Mô hình và thư viện **DeepFilterNet** © Hendrik Schröter, giấy phép **MIT / Apache-2.0** (`models/LICENSE-MIT`, `models/LICENSE-APACHE`).
-- **pywebrtc-audio** (khử vọng, dựa trên WebRTC của Google) và **PyAudioWPatch** (thu tiếng loa): giấy phép **Apache-2.0**.
+- **pywebrtc-audio** (khử vọng, dựa trên WebRTC của Google) và **PyAudioWPatch** (thu tiếng loa): giấy phép **Apache-2.0**. WebRTC đi kèm dùng giấy phép **BSD-3-Clause**, PortAudio dùng giấy phép **MIT**. Toàn văn nằm trong thư mục `_internal/licenses` của bản đóng gói.
 - **VB-Cable** là phần mềm *donationware* của VB-Audio, cài riêng và không đóng gói kèm.
