@@ -186,6 +186,7 @@ class AudioEngine:
         self._capture_failed = False
         self._echo_crashed = False
         self._echo_checked = 0.0
+        self._watch_stop: threading.Event | None = None
 
     # ---- public API -------------------------------------------------------
     def start(self, input_name: str | None) -> None:
@@ -196,12 +197,19 @@ class AudioEngine:
             if self._worker is None or not self._worker.is_alive():
                 self._worker = threading.Thread(target=self._work, name="nf-worker", daemon=True)
                 self._worker.start()
+            if self._watch_stop is None:
+                self._watch_stop = threading.Event()
+                threading.Thread(target=self._watch_echo, args=(self._watch_stop,),
+                                 name="nf-echo", daemon=True).start()
             self._open()
 
     def stop(self) -> None:
         with self._lock:
             self._running = False
             self._generation += 1
+            if self._watch_stop is not None:
+                self._watch_stop.set()
+                self._watch_stop = None
             self._close_streams()
             self._fault = None
             worker, self._worker = self._worker, None
@@ -378,6 +386,15 @@ class AudioEngine:
             self._safe_close(capture)
         self._reference.clear()
 
+    def _watch_echo(self, stop: threading.Event) -> None:
+        """Opening a capture takes up to a few hundred ms, far more than the cable buffer
+        holds, so it is never done on the audio worker."""
+        while not stop.wait(min(0.1, ECHO_CHECK_S)):
+            try:
+                self._check_echo()
+            except Exception:
+                pass
+
     def _check_echo(self) -> None:
         if time.monotonic() - self._echo_checked < ECHO_CHECK_S:
             return
@@ -501,7 +518,6 @@ class AudioEngine:
     def _work(self) -> None:
         pending = np.zeros(0, np.float32)
         while self._running:
-            self._check_echo()
             try:
                 chunk = self._q.get(timeout=0.1)
             except queue.Empty:

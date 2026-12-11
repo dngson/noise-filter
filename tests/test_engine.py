@@ -1,3 +1,4 @@
+import threading
 import time
 
 import numpy as np
@@ -489,3 +490,26 @@ def test_monitor_playback_is_not_cancelled_from_the_voice(make):
     assert len(s.live("out")) == 2
     lb.feed(0.25)
     assert np.allclose(send_mic(e, s), 0.5)
+
+
+def test_slow_speaker_retry_does_not_stall_the_mic(make, monkeypatch):
+    # Opening the capture takes 50-380 ms; the cable buffer only holds 30 ms.
+    monkeypatch.setattr(engine_module, "ECHO_CHECK_S", 0.02)
+    retrying, release, calls = threading.Event(), threading.Event(), []
+
+    def slow_loopback(on_audio):
+        calls.append(1)
+        if len(calls) > 1:
+            retrying.set()
+            release.wait(3.0)
+        raise OSError("no loopback")
+
+    e, s, _ = echo_engine(make, loopback=slow_loopback)
+    e.start(None)
+    try:
+        assert retrying.wait(2.0)
+        for _ in range(10):
+            s.push(ONES)
+        assert np.allclose(pull_until_nonzero(e, s, timeout=0.5), 0.5)
+    finally:
+        release.set()
