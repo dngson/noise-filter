@@ -513,3 +513,21 @@ def test_slow_speaker_retry_does_not_stall_the_mic(make, monkeypatch):
         assert np.allclose(pull_until_nonzero(e, s, timeout=0.5), 0.5)
     finally:
         release.set()
+
+
+def test_capture_that_dies_is_reopened(make, monkeypatch):
+    monkeypatch.setattr(engine_module, "ECHO_CHECK_S", 0.02)
+    e, s, lb = echo_engine(make)
+    e.start(None)
+    first = lb.live()[0]
+    first.alive = False   # e.g. the speaker's format was changed in Sound settings
+    assert wait_for(lambda: first.closed and len(lb.live()) == 1)
+
+
+def test_capture_that_dies_and_cannot_reopen_is_reported(make, monkeypatch):
+    monkeypatch.setattr(engine_module, "ECHO_CHECK_S", 0.02)
+    e, s, lb = echo_engine(make)
+    e.start(None)
+    lb.fail = True
+    lb.live()[0].alive = False
+    assert wait_for(e.echo_failed)

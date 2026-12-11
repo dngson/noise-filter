@@ -15,6 +15,7 @@ KEEP = FRAME * 3                 # what stays after trimming
 
 
 class Capture(Protocol):
+    def is_alive(self) -> bool: ...
     def close(self) -> None: ...
 
 
@@ -65,6 +66,13 @@ class _LoopbackCapture:
         self._pa = pa
         self._stream = stream
 
+    def is_alive(self) -> bool:
+        """False once Windows has stopped the stream (format change, driver restart...)."""
+        try:
+            return bool(self._stream.is_active())
+        except Exception:
+            return False
+
     def close(self) -> None:
         for step in (self._stream.stop_stream, self._stream.close, self._pa.terminate):
             try:
@@ -89,7 +97,10 @@ def open_loopback(on_audio: Callable[[np.ndarray], None]) -> Capture:
         rate = int(info["defaultSampleRate"])
 
         def callback(data, frame_count, time_info, status):
-            on_audio(to_mono_48k(np.frombuffer(data, np.float32), channels, rate))
+            try:
+                on_audio(to_mono_48k(np.frombuffer(data, np.float32), channels, rate))
+            except Exception:
+                pass  # an exception here would stop the stream for good
             return (None, pyaudio.paContinue)
 
         stream = pa.open(format=pyaudio.paFloat32, channels=channels, rate=rate, input=True,

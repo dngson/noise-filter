@@ -404,7 +404,8 @@ class AudioEngine:
             self._echo_checked = time.monotonic()
             speaker = self._render_id()
             moved = speaker is not None and speaker != self._speaker
-            if moved or self._echo is None:
+            dead = self._capture is not None and not self._capture.is_alive()
+            if moved or dead or self._echo is None:
                 self._open_echo()
 
     def _cancel_echo(self, frame: np.ndarray) -> np.ndarray:

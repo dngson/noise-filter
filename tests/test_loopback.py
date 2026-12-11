@@ -45,6 +45,10 @@ class FakeStream:
     def __init__(self, kw):
         self.kw = kw
         self.closed = False
+        self.active = True
+
+    def is_active(self):
+        return self.active
 
     def stop_stream(self):
         pass
@@ -115,3 +119,20 @@ def test_default_render_id_is_stable_or_unknown():
     first = default_render_id()
     assert first is None or first.startswith("{")
     assert default_render_id() == first
+
+
+def test_capture_reports_whether_its_stream_still_runs(fake_pyaudio):
+    capture = open_loopback(lambda a: None)
+    stream = fake_pyaudio.instances[0].stream
+    assert capture.is_alive()
+    stream.active = False
+    assert not capture.is_alive()
+
+
+def test_bad_block_does_not_kill_the_capture(fake_pyaudio):
+    def explode(samples):
+        raise ValueError("bad block")
+
+    open_loopback(explode)
+    callback = fake_pyaudio.instances[0].stream.kw["stream_callback"]
+    assert callback(np.zeros(960, np.float32).tobytes(), 480, None, 0) == (None, 0)

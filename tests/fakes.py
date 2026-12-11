@@ -99,6 +99,10 @@ class FakeCapture:
     def __init__(self, on_audio):
         self.on_audio = on_audio
         self.closed = False
+        self.alive = True
+
+    def is_alive(self):
+        return self.alive
 
     def close(self):
         self.closed = True
